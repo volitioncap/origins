@@ -72,13 +72,13 @@ const quotes: Quote[] = [
       </h2>
       <p class="lede text-[1.12rem] text-[var(--muted)] max-w-[60ch] leading-relaxed">
         Founders and professionals who joined us in September 2026 share what changed for them.{' '}
-        <a href="https://www.youtube.com/playlist?list=PLHE5syv2VWeo" target="_blank" rel="noopener" class="text-[var(--red)] font-semibold hover:underline">
+        <a href="https://www.youtube.com/playlist?list=PLHE5syv2VWeo" target="_blank" rel="noopener" class="text-[var(--red)]! font-semibold underline">
           Watch the full playlist
         </a>
       </p>
     </div>
 
-    <div class="vids grid grid-cols-1 sm:grid-cols-2 min-[861px]:grid-cols-3 gap-5">
+    <div class="vids grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
       {videos.map((vid) => (
         <VideoCard
           name={vid.name}
