@@ -103,7 +103,7 @@ img {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-h1, h2, h3 {
+h1, h2, h3, h4, h5, h6 {
   font-family: var(--head);
   font-weight: 600;
   line-height: 1.12;
@@ -280,6 +280,7 @@ select:focus-visible {
   flex: 1;
   height: 1px;
   background: var(--dark-line);
+  margin: 25px auto;
 }
 
 .tk.selected {
