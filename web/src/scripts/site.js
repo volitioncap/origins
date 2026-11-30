@@ -32,7 +32,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   setInterval(tick, 30000);
 
   // ---- Tickets & pricing --------------------------------------------------
-  var P = { inperson: { NGN: 800000, USD: 600, label: 'In-person' }, online: { NGN: 700000, USD: 500, label: 'Online' } };
+  var P = { inperson: { NGN: 600000, USD: 600, label: 'In-person' }, online: { NGN: 700000, USD: 500, label: 'Online' } };
   var state = { cur: 'NGN', ticket: 'inperson', formats: ['inperson'] };
 
   function fmt(n) { return (state.cur === 'NGN' ? '₦' : '$') + Math.round(n).toLocaleString('en-US'); }

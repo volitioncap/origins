@@ -23,7 +23,7 @@ export const ORIGINS_COHORTS: Record<
   },
   "mar-2027": {
     sheetTab: "Origins Mar 2027",
-    dateRangeLabel: "March 19–20, 2027",
+    dateRangeLabel: "March 20, 2027",
     registrationOpen: true,
     inPersonOpen: true,
   },
