@@ -11,7 +11,7 @@ const facts: Fact[] = [
 ];
 ---
 
-<section class="strip bg-[var(--red)] text-white py-0" aria-label="Event details">
+<section class="strip hidden sm:block bg-[var(--red)] text-white py-0" aria-label="Event details">
   <div class="wrap strip-grid grid grid-cols-1 sm:grid-cols-3">
     {facts.map((fact, index) => (
       <div class={`fact flex items-center justify-between gap-4 py-3.5 sm:grid sm:gap-2 sm:content-center sm:p-5 min-[861px]:p-6 min-[861px]:py-[26px] ${index === 0 ? 'min-[861px]:border-l-0 min-[861px]:pl-0' : 'border-t sm:border-t-0 sm:border-l border-white/25'}`}>
