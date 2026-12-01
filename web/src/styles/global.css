@@ -683,3 +683,25 @@ details[open] summary::after {
     height: max(100cqh, calc(100cqw * 9 / 16));
   }
 }
+
+/* Mobile quick registration bar: shown only after scrolling past hero */
+.buybar {
+  transform: translateY(100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.25s ease, opacity 0.2s ease, visibility 0.25s ease;
+}
+
+.buybar[data-visible="true"] {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buybar {
+    transition: none;
+  }
+}

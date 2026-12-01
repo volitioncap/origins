@@ -21,6 +21,27 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     }
   }
 
+  // Mobile buy bar: show only after scrolling past the hero section.
+  var heroEl = document.querySelector('header.hero');
+  var buybar = document.getElementById('mobile-buybar');
+  if (heroEl && buybar && 'IntersectionObserver' in window) {
+    var navEl = document.querySelector('nav.nav');
+    var navH = navEl ? navEl.offsetHeight : 0;
+    var heroObs = new IntersectionObserver(
+      function (entries) {
+        var entry = entries[0];
+        var pastHero = !entry.isIntersecting && entry.boundingClientRect.top < navH;
+        buybar.dataset.visible = pastHero ? 'true' : 'false';
+        buybar.setAttribute('aria-hidden', pastHero ? 'false' : 'true');
+      },
+      { rootMargin: '-' + navH + 'px 0px 0px 0px', threshold: 0 }
+    );
+    heroObs.observe(heroEl);
+  } else if (buybar) {
+    buybar.dataset.visible = 'true';
+    buybar.setAttribute('aria-hidden', 'false');
+  }
+
   // Countdown to 09:00 WAT, March 20, 2027
   var target = Date.UTC(2027, 2, 20, 8, 0, 0);
   function tick() {
