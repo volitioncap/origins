@@ -2,15 +2,13 @@
 interface Props {
   eyebrow?: string;
   title?: string;
-  highlightedText?: string;
   tagline?: string;
 }
 
 const {
-  eyebrow = 'Origins · A Business Creativity Workshop by Leke Alder',
-  title = 'Turn your idea into a business people will',
-  highlightedText = 'invest in.',
-  tagline = 'A full-day lecture and hands-on workshop with Leke Alder that turns your idea into a clear, compelling and investable business concept.',
+  eyebrow = 'Origins · Business Creativity Workshop',
+  title = 'Transform your idea into an enterprise in one day with Leke Alder.',
+  tagline = "For founders who need sharper positioning and professionals with an idea they keep coming back to.",
 } = Astro.props;
 ---
 
@@ -26,9 +24,9 @@ const {
     ></iframe>
   </div>
   <div class="wrap relative z-10 w-full pt-14 pb-10 sm:pt-24 sm:pb-20">
-    <p class="eyebrow text-white!">{eyebrow}</p>
+
     <h1 class="mt-3.5! text-[clamp(2.1rem,4.4vw,3.3rem)] font-bold max-w-[16ch] leading-[1.12] tracking-[-0.02em]">
-      {title} <span class="text-[var(--red-on-dark)]">{highlightedText}</span>
+      {title}
     </h1>
     <p class="tag text-[clamp(1.05rem,1.8vw,1.25rem)] max-w-[46ch] mt-5! text-[#E6E2DE] leading-relaxed">
       {tagline}

@@ -21,25 +21,79 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     }
   }
 
-  // Mobile buy bar: show only after scrolling past the hero section.
+  // Mobile buy bar: show only after scrolling past the hero section, and hide it
+  // while the tickets or registration form are on screen (it would be redundant
+  // there and cover the lowest form field).
   var heroEl = document.querySelector('header.hero');
   var buybar = document.getElementById('mobile-buybar');
   var navEl = document.querySelector('nav.nav');
   if (heroEl && buybar && 'IntersectionObserver' in window) {
     var navH = navEl ? navEl.offsetHeight : 0;
+    var pastHero = false;
+    var purchaseInView = {};
+    function updateBuybar() {
+      var inPurchase = Object.keys(purchaseInView).some(function (k) { return purchaseInView[k]; });
+      var show = pastHero && !inPurchase;
+      buybar.dataset.visible = show ? 'true' : 'false';
+      buybar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
     var heroObs = new IntersectionObserver(
       function (entries) {
         var entry = entries[0];
-        var pastHero = !entry.isIntersecting && entry.boundingClientRect.top < navH;
-        buybar.dataset.visible = pastHero ? 'true' : 'false';
-        buybar.setAttribute('aria-hidden', pastHero ? 'false' : 'true');
+        pastHero = !entry.isIntersecting && entry.boundingClientRect.top < navH;
+        updateBuybar();
       },
       { rootMargin: '-' + navH + 'px 0px 0px 0px', threshold: 0 }
     );
     heroObs.observe(heroEl);
+    var purchaseObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { purchaseInView[entry.target.id] = entry.isIntersecting; });
+      updateBuybar();
+    }, { threshold: 0 });
+    ['tickets', 'register'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) purchaseObs.observe(el);
+    });
   } else if (buybar) {
     buybar.dataset.visible = 'true';
     buybar.setAttribute('aria-hidden', 'false');
+  }
+
+  // Mobile menu: hamburger toggles the section links below 921px.
+  var navToggle = document.getElementById('nav-toggle');
+  var mobileMenu = document.getElementById('mobile-menu');
+  function setMenuOpen(open) {
+    if (!navToggle || !mobileMenu || !navEl) return;
+    mobileMenu.hidden = !open;
+    navEl.dataset.menuOpen = open ? 'true' : 'false';
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    var iconOpen = navToggle.querySelector('.icon-open');
+    var iconClose = navToggle.querySelector('.icon-close');
+    // SVG elements have no .hidden property, so toggle the attribute directly.
+    if (iconOpen) iconOpen.toggleAttribute('hidden', open);
+    if (iconClose) iconClose.toggleAttribute('hidden', !open);
+    if (open) navEl.dataset.hidden = 'false';
+  }
+  if (navToggle && mobileMenu && navEl) {
+    navToggle.addEventListener('click', function () {
+      setMenuOpen(mobileMenu.hidden);
+    });
+    mobileMenu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) setMenuOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !mobileMenu.hidden) {
+        setMenuOpen(false);
+        navToggle.focus();
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!mobileMenu.hidden && !navEl.contains(e.target)) setMenuOpen(false);
+    });
+    window.matchMedia('(min-width: 921px)').addEventListener('change', function (mq) {
+      if (mq.matches) setMenuOpen(false);
+    });
   }
 
   // Mobile navbar: hide when scrolling down, show when scrolling up.
@@ -50,8 +104,9 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
 
     function updateNavVisibility() {
       ticking = false;
-      if (!mobileQuery.matches) {
+      if (!mobileQuery.matches || navEl.dataset.menuOpen === 'true') {
         navEl.dataset.hidden = 'false';
+        lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
         return;
       }
       var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -89,18 +144,21 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
 
   // Countdown to 09:00 WAT, March 20, 2027
   var target = Date.UTC(2027, 2, 20, 8, 0, 0);
+  var dEl = document.getElementById('cd-d');
+  var hEl = document.getElementById('cd-h');
+  var mEl = document.getElementById('cd-m');
+  var sEl = document.getElementById('cd-s');
   function tick() {
-    var ms = Math.max(0, target - Date.now());
-    var m = Math.floor(ms / 60000);
-    var dEl = document.getElementById('cd-d');
-    var hEl = document.getElementById('cd-h');
-    var mEl = document.getElementById('cd-m');
-    if (dEl) dEl.textContent = Math.floor(m / 1440);
-    if (hEl) hEl.textContent = String(Math.floor((m % 1440) / 60)).padStart(2, '0');
-    if (mEl) mEl.textContent = String(m % 60).padStart(2, '0');
+    var total = Math.floor(Math.max(0, target - Date.now()) / 1000);
+    if (dEl) dEl.textContent = Math.floor(total / 86400);
+    if (hEl) hEl.textContent = String(Math.floor((total % 86400) / 3600)).padStart(2, '0');
+    if (mEl) mEl.textContent = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+    if (sEl) sEl.textContent = String(total % 60).padStart(2, '0');
   }
-  tick();
-  setInterval(tick, 30000);
+  if (dEl || hEl || mEl || sEl) {
+    tick();
+    setInterval(tick, 1000);
+  }
 
   // ---- Tickets & pricing --------------------------------------------------
   var P = { inperson: { NGN: 600000, USD: 450, label: 'In-person' }, online: { NGN: 500000, USD: 375, label: 'Online' } };
@@ -277,10 +335,10 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
 
   function renderSummary() {
     var lines = state.formats.map(function (f, i) {
-      return '<div class="row"><span>' + (state.ticket === 'bundle' ? 'Attendee ' + (i + 1) + ' · ' : '') + P[f].label + '</span><span>' + fmt(P[f][state.cur]) + '</span></div>';
+      return '<div class="row flex justify-between gap-3"><span>' + (state.ticket === 'bundle' ? 'Attendee ' + (i + 1) + ' · ' : '') + P[f].label + '</span><span>' + fmt(P[f][state.cur]) + '</span></div>';
     });
     var isB = state.ticket === 'bundle';
-    if (isB) lines.unshift('<div class="row"><span>2-in-1 Bundle</span><span>' + comboLabel(state.formats) + '</span></div>');
+    if (isB) lines.unshift('<div class="row flex justify-between gap-3"><span>2-in-1 Bundle</span><span>' + comboLabel(state.formats) + '</span></div>');
     var sLines = document.getElementById('s-lines');
     if (sLines) sLines.innerHTML = lines.join('');
     var s = sum(state.formats), d = isB ? s * 0.1 : 0;
@@ -505,7 +563,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
         msg = 'Attendee ' + (results.length + 1) + ' could not be registered: ' + msg + ' Already registered: ' + results.map(function (r) { return r.reference; }).join(', ') + '. Please email info@sonderplace.com with these references.';
       }
       if (err) { err.textContent = msg; err.hidden = false; }
-      if (btn) { btn.disabled = false; btn.textContent = 'Continue to checkout'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Reserve my place'; }
       validate(false);
     }
   }

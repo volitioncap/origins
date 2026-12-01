@@ -1,0 +1,32 @@
+---
+interface Unit {
+  id: string;
+  label: string;
+}
+
+const units: Unit[] = [
+  { id: 'cd-d', label: 'Days' },
+  { id: 'cd-h', label: 'Hours' },
+  { id: 'cd-m', label: 'Minutes' },
+  { id: 'cd-s', label: 'Seconds' },
+];
+---
+
+<section class="countdown-band bg-[var(--red)] text-white py-10 md:py-14" aria-labelledby="cd-title">
+  <div class="wrap flex flex-col min-[861px]:flex-row min-[861px]:items-center min-[861px]:justify-between gap-6 min-[861px]:gap-10">
+    <div class="grid gap-2">
+      <h2 id="cd-title" class="font-[var(--head)] font-semibold text-[clamp(1.6rem,3.2vw,2.3rem)] leading-[1.15] tracking-[-0.02em]">
+        The workshop starts in
+      </h2>
+      <p class="text-white/85 text-[1rem]">March 20, 2027 · 9:00 WAT · Lagos and online</p>
+    </div>
+    <div class="grid grid-cols-4 gap-2 sm:gap-3 min-[861px]:min-w-[440px]" role="timer" aria-label="Time until the workshop">
+      {units.map((unit) => (
+        <div class="bg-white/10 border border-white/20 rounded-[10px] px-2 py-3.5 sm:px-4 sm:py-5 text-center min-w-0">
+          <b id={unit.id} class="block font-[var(--head)] font-bold text-[clamp(1.6rem,6vw,2.6rem)] leading-none tabular-nums">--</b>
+          <span class="block mt-2 text-[0.68rem] sm:text-[0.72rem] uppercase tracking-[0.1em] text-white/80">{unit.label}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
