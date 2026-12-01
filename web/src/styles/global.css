@@ -62,6 +62,8 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(73px + env(safe-area-inset-top, 0px));
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -702,6 +704,42 @@ details[open] summary::after {
 
 @media (prefers-reduced-motion: reduce) {
   .buybar {
+    transition: none;
+  }
+}
+
+/* Sticky navbar: sticky on desktop, fixed on mobile so it stays pinned reliably */
+.nav {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  top: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 920px) {
+  body {
+    padding-top: 73px;
+    padding-top: calc(73px + env(safe-area-inset-top, 0px));
+  }
+
+  .nav {
+    position: fixed;
+    top: 0;
+    top: env(safe-area-inset-top, 0px);
+    left: 0;
+    right: 0;
+    transition: transform 0.25s ease, visibility 0.25s ease;
+  }
+
+  .nav[data-hidden="true"] {
+    transform: translateY(calc(-100% - env(safe-area-inset-top, 0px)));
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 920px) and (prefers-reduced-motion: reduce) {
+  .nav {
     transition: none;
   }
 }

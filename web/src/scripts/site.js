@@ -24,8 +24,8 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   // Mobile buy bar: show only after scrolling past the hero section.
   var heroEl = document.querySelector('header.hero');
   var buybar = document.getElementById('mobile-buybar');
+  var navEl = document.querySelector('nav.nav');
   if (heroEl && buybar && 'IntersectionObserver' in window) {
-    var navEl = document.querySelector('nav.nav');
     var navH = navEl ? navEl.offsetHeight : 0;
     var heroObs = new IntersectionObserver(
       function (entries) {
@@ -40,6 +40,51 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   } else if (buybar) {
     buybar.dataset.visible = 'true';
     buybar.setAttribute('aria-hidden', 'false');
+  }
+
+  // Mobile navbar: hide when scrolling down, show when scrolling up.
+  if (navEl) {
+    var mobileQuery = window.matchMedia('(max-width: 920px)');
+    var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    var ticking = false;
+
+    function updateNavVisibility() {
+      ticking = false;
+      if (!mobileQuery.matches) {
+        navEl.dataset.hidden = 'false';
+        return;
+      }
+      var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      var rawY = window.scrollY || window.pageYOffset || 0;
+      var y = Math.min(maxY, Math.max(0, rawY));
+      var navHeight = navEl.offsetHeight || 73;
+
+      if (y <= navHeight) {
+        navEl.dataset.hidden = 'false';
+        lastY = y;
+        return;
+      }
+
+      var delta = y - lastY;
+      if (Math.abs(delta) < 6) return;
+
+      navEl.dataset.hidden = delta > 0 ? 'true' : 'false';
+      lastY = y;
+    }
+
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateNavVisibility);
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', updateNavVisibility, { passive: true });
+    updateNavVisibility();
   }
 
   // Countdown to 09:00 WAT, March 20, 2027
