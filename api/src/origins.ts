@@ -23,15 +23,15 @@ export const ORIGINS_COHORTS: Record<
   },
   "mar-2027": {
     sheetTab: "Origins Mar 2027",
-    dateRangeLabel: "March 19–20, 2027",
+    dateRangeLabel: "March 20, 2027",
     registrationOpen: true,
     inPersonOpen: true,
   },
 };
 
 const PRICES = {
-  "in-person": { NGN: 800_000, USD: 600 },
-  virtual: { NGN: 700_000, USD: 500 },
+  "in-person": { NGN: 600_000, USD: 450 },
+  virtual: { NGN: 500_000, USD: 375 },
 } as const;
 
 export function getOriginsPrice(type: OriginsAttendanceType, currency: "USD" | "NGN"): number {
