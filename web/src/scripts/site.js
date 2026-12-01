@@ -568,6 +568,57 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     }
   }
 
+  // Adds a label/value row to a <dl>. When copyValue is given, a Copy button
+  // puts exactly that text on the clipboard (e.g. the amount without ₦ or commas).
+  function addDetailRow(dl, label, value, copyValue) {
+    if (!value) return;
+    var dt = document.createElement('dt'); dt.textContent = label;
+    var dd = document.createElement('dd');
+    var val = document.createElement('span'); val.textContent = value;
+    dd.appendChild(val);
+    if (copyValue) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy-btn';
+      btn.textContent = 'Copy';
+      btn.setAttribute('aria-label', 'Copy ' + label.toLowerCase());
+      btn.addEventListener('click', function () {
+        copyText(copyValue).then(function (ok) {
+          btn.textContent = ok ? 'Copied' : 'Copy failed';
+          btn.classList.toggle('is-copied', ok);
+          clearTimeout(btn._reset);
+          btn._reset = setTimeout(function () {
+            btn.textContent = 'Copy';
+            btn.classList.remove('is-copied');
+          }, 2000);
+        });
+      });
+      dd.appendChild(btn);
+    }
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
   function showSuccess(results) {
     var box = document.getElementById('success');
     if (!box) return;
@@ -577,10 +628,20 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     p.textContent = 'We have emailed your payment details. Complete your bank transfer quoting the reference below to secure your place.';
     box.appendChild(h); box.appendChild(p);
 
-    results.forEach(function (r) {
-      var line = document.createElement('p'); line.className = 'ref';
-      line.textContent = 'Reference: ' + r.reference + ' · Amount: ' + r.totalLabel;
-      box.appendChild(line);
+    // One block per registration (a bundle returns two), each with its own
+    // reference and amount to copy.
+    results.forEach(function (r, i) {
+      var wrap = document.createElement('div'); wrap.className = 'acct';
+      var title = document.createElement('b');
+      title.textContent = results.length > 1 ? 'Attendee ' + (i + 1) + ' payment' : 'Your payment';
+      var dl = document.createElement('dl');
+      addDetailRow(dl, 'Reference', r.reference, r.reference);
+      var rawAmount = typeof r.totalAmount === 'number'
+        ? String(r.totalAmount)
+        : String(r.totalLabel || '').replace(/[^\d.]/g, '');
+      addDetailRow(dl, 'Amount', r.totalLabel, rawAmount);
+      wrap.appendChild(title); wrap.appendChild(dl);
+      box.appendChild(wrap);
     });
 
     if (results[0] && results[0].bankDetails) {
@@ -590,13 +651,11 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
           var wrap = document.createElement('div'); wrap.className = 'acct';
           var title = document.createElement('b'); title.textContent = a.label;
           var dl = document.createElement('dl');
-          [['Account name', a.accountName], ['Account number', a.accountNumber], ['Bank', a.bankName && a.bankName.trim()], ['Routing number', a.routingNumber], ['Email', a.email]]
-            .forEach(function (kv) {
-              if (!kv[1]) return;
-              var dt = document.createElement('dt'); dt.textContent = kv[0];
-              var dd = document.createElement('dd'); dd.textContent = kv[1];
-              dl.appendChild(dt); dl.appendChild(dd);
-            });
+          addDetailRow(dl, 'Account name', a.accountName);
+          addDetailRow(dl, 'Account number', a.accountNumber, a.accountNumber && String(a.accountNumber).replace(/\s/g, ''));
+          addDetailRow(dl, 'Bank', a.bankName && a.bankName.trim());
+          addDetailRow(dl, 'Routing number', a.routingNumber);
+          addDetailRow(dl, 'Email', a.email);
           wrap.appendChild(title); wrap.appendChild(dl);
           box.appendChild(wrap);
         });

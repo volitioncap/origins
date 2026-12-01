@@ -641,6 +641,62 @@ legend {
 .success dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.success dt {
+  align-self: center;
+}
+
+/* Narrow screens: stack each label above its value so values and Copy buttons fit */
+@media (max-width: 480px) {
+  .success {
+    padding: 24px 20px;
+  }
+
+  .success dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .success dt {
+    font-size: 0.8rem;
+  }
+
+  .success dt:not(:first-child) {
+    margin-top: 10px;
+  }
+
+  .success dd {
+    justify-content: space-between;
+  }
+}
+
+.copy-btn {
+  font: 600 0.78rem var(--head);
+  color: var(--red);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 32px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.copy-btn:hover {
+  border-color: var(--red);
+}
+
+.copy-btn.is-copied {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
 }
 
 /* FAQ Details/Summary */
