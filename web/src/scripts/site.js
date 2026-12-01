@@ -12,12 +12,17 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   var v = document.getElementById('hero-video'), poster = document.querySelector('.hero .poster');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (v && poster) {
-    v.addEventListener('playing', function () { poster.hidden = true; });
-    if (reduce) { v.pause(); v.removeAttribute('autoplay'); }
+    if (v.tagName === 'VIDEO') {
+      v.addEventListener('playing', function () { poster.hidden = true; });
+      if (reduce) { v.pause(); v.removeAttribute('autoplay'); }
+    } else if (reduce) {
+      v.hidden = true;
+      v.removeAttribute('src');
+    }
   }
 
-  // Countdown to 09:00 WAT, March 19, 2027
-  var target = Date.UTC(2027, 2, 19, 8, 0, 0);
+  // Countdown to 09:00 WAT, March 20, 2027
+  var target = Date.UTC(2027, 2, 20, 8, 0, 0);
   function tick() {
     var ms = Math.max(0, target - Date.now());
     var m = Math.floor(ms / 60000);
@@ -32,7 +37,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   setInterval(tick, 30000);
 
   // ---- Tickets & pricing --------------------------------------------------
-  var P = { inperson: { NGN: 600000, USD: 600, label: 'In-person' }, online: { NGN: 700000, USD: 500, label: 'Online' } };
+  var P = { inperson: { NGN: 600000, USD: 450, label: 'In-person' }, online: { NGN: 500000, USD: 375, label: 'Online' } };
   var state = { cur: 'NGN', ticket: 'inperson', formats: ['inperson'] };
 
   function fmt(n) { return (state.cur === 'NGN' ? '₦' : '$') + Math.round(n).toLocaleString('en-US'); }

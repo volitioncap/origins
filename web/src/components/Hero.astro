@@ -10,34 +10,21 @@ const {
   eyebrow = 'Origins · A Business Creativity Workshop by Leke Alder',
   title = 'Turn your idea into a business people will',
   highlightedText = 'invest in.',
-  tagline = 'A two-day, hands-on workshop with Leke Alder that turns your idea into a clear, compelling and investable business concept.',
+  tagline = 'A full-day lecture and hands-on workshop with Leke Alder that turns your idea into a clear, compelling and investable business concept.',
 } = Astro.props;
 ---
 
 <header class="hero relative overflow-hidden text-white bg-[var(--dark)] flex items-end">
-  <img class="poster absolute top-0 left-0 w-full h-[122%] object-cover object-[50%_18%]" src="img/hero-poster.jpg" alt="" aria-hidden="true" />
-  <!-- <video
-    id="hero-video"
-    autoplay
-    muted
-    loop
-    playsinline
-    preload="auto"
-    poster="img/hero-poster.jpg"
-    aria-hidden="true"
-    class="absolute top-0 left-0 w-full h-[122%] object-cover object-[50%_18%]"
-  >
-    <source src="https://www.youtube.com/watch?v=ODMTD-Au0Z0" type="video/mp4" />
-  </video> -->
-  <iframe
-    id="hero-video"
-    src="https://www.youtube.com/embed/ODMTD-Au0Z0?autoplay=1&mute=1&loop=1&playlist=ODMTD-Au0Z0&controls=0&showinfo=0&rel=0&playsinline=1"
-    title="Origins Workshop Hero Video"
-    class="absolute top-0 left-0 w-full h-[122%] object-cover object-[50%_18%]"
-    allow="autoplay; encrypted-media; picture-in-picture"
-    frameborder="0"
-    aria-hidden="true"
-  ></iframe>
+  <div class="hero-media" aria-hidden="true">
+    <img class="poster absolute inset-0 w-full h-full object-cover object-[50%_18%]" src="img/hero-poster.jpg" alt="" />
+    <iframe
+      id="hero-video"
+      src="https://www.youtube.com/embed/ODMTD-Au0Z0?autoplay=1&mute=1&loop=1&playlist=ODMTD-Au0Z0&controls=0&showinfo=0&rel=0&playsinline=1"
+      title="Origins Workshop Hero Video"
+      allow="autoplay; encrypted-media; picture-in-picture"
+      frameborder="0"
+    ></iframe>
+  </div>
   <div class="wrap relative z-10 w-full pt-14 pb-10 sm:pt-24 sm:pb-20">
     <p class="eyebrow text-white!">{eyebrow}</p>
     <h1 class="mt-3.5! text-[clamp(2.1rem,4.4vw,3.3rem)] font-bold max-w-[16ch] leading-[1.12] tracking-[-0.02em]">

@@ -7,6 +7,6 @@
     "MAIL_FROM": "Origins Workshop <noreply@sonderplace.com>",
     "ALLOWED_ORIGIN": "https://origins.sonderplace.com"
   },
-  "compatibility_date": "2026-11-19",
+  "compatibility_date": "2026-11-20",
   "observability": { "enabled": true }
 }
