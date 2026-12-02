@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. Without Google/Resend credentials the
+# sheet write and emails fail quietly (logged), so local tests touch nothing real.
+ALLOWED_ORIGIN=http://localhost:4321
+REGISTRATION_TOKEN_SECRET=local-dev-secret

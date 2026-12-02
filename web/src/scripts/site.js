@@ -572,7 +572,10 @@ import { STORAGE_KEY } from './payment-ui.js';
       try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(body)); } catch (e) {}
       window.location.href = 'complete/';
     } catch (e) {
-      if (err) { err.textContent = e.message || 'Something went wrong. Please try again.'; err.hidden = false; }
+      // fetch() rejects with a TypeError ("Failed to fetch") when the server
+      // can't be reached or the request is blocked; say that in plain words.
+      var msg = e instanceof TypeError ? 'We couldn’t reach our registration server. Check your connection and try again, or email info@sonderplace.com.' : e.message || 'Something went wrong. Please try again.';
+      if (err) { err.textContent = msg; err.hidden = false; }
       if (btn) { btn.disabled = false; btn.textContent = 'Continue'; }
       validate(false);
     }

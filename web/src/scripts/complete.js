@@ -74,7 +74,8 @@ import { STORAGE_KEY, addDetailRow, initShare } from './payment-ui.js';
         if (top) top.scrollIntoView({ block: 'start' });
       })
       .catch(function (e2) {
-        if (err) { err.textContent = e2.message; err.hidden = false; }
+        var msg = e2 instanceof TypeError ? 'We couldn’t reach our registration server. Check your connection and try again, or email info@sonderplace.com.' : e2.message;
+        if (err) { err.textContent = msg; err.hidden = false; }
       })
       .finally(function () {
         btn.disabled = false;

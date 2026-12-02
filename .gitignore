@@ -3,3 +3,5 @@ node_modules
 .env
 api/.env.production
 .claude/launch.json
+.dev.vars
+.wrangler
