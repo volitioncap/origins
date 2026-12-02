@@ -573,7 +573,7 @@ import { STORAGE_KEY } from './payment-ui.js';
       window.location.href = 'complete/';
     } catch (e) {
       if (err) { err.textContent = e.message || 'Something went wrong. Please try again.'; err.hidden = false; }
-      if (btn) { btn.disabled = false; btn.textContent = 'Continue to payment'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Continue'; }
       validate(false);
     }
   }
