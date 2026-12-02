@@ -1,0 +1,91 @@
+---
+// "Complete your registration": shown after the form is submitted. The Worker's
+// response (cost breakdown, reference, bank details) is handed over through
+// sessionStorage, so nothing personal sits in the URL. Without it (a reload in
+// a new tab, storage blocked) the page points to the email instead.
+import Layout from '../layouts/Layout.astro';
+import Footer from '../components/Footer.astro';
+
+const shareChannels = [
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'x', label: 'X' },
+  { id: 'facebook', label: 'Facebook' },
+  { id: 'email', label: 'Email' },
+];
+---
+
+<Layout title="Complete your registration · Origins" noindex>
+  <nav class="nav bg-white text-(--ink) border-b border-(--line)" aria-label="Main">
+    <div class="wrap flex items-center justify-between gap-4 h-18">
+      <a class="logo flex items-center" href="../">
+        <img src="../img/origins-logo.png" alt="Origins Business Creativity Workshop" class="h-10 w-auto" />
+      </a>
+    </div>
+  </nav>
+
+  <main id="main-content" class="py-12 md:py-20">
+    <div class="wrap max-w-[760px] grid gap-8">
+      <div class="grid gap-4">
+        <p class="eyebrow">Step 2 of 2</p>
+        <h1 class="text-[clamp(1.9rem,4vw,3rem)] font-[var(--head)] font-semibold leading-[1.12] tracking-[-0.02em]">
+          Complete your registration
+        </h1>
+        <p id="c-lede" class="lede text-[1.12rem] text-[var(--muted)] max-w-[60ch] leading-relaxed">
+          Your details are in. Make a bank transfer for the amount below, quoting your reference, to secure your place.
+        </p>
+      </div>
+
+      <!-- Filled from the stored registration. -->
+      <div id="c-details" class="success" hidden>
+        <div class="acct">
+          <b>Cost breakdown</b>
+          <div id="c-lines" class="c-lines"></div>
+        </div>
+        <div class="acct">
+          <b>Your payment</b>
+          <dl id="c-pay"></dl>
+        </div>
+        <div id="c-accounts" class="grid gap-[18px]"></div>
+        <p id="c-usd-note" hidden>
+          Outside Nigeria and the US? Use a money transfer or currency conversion service to send to the US ACH details above.
+        </p>
+        <p>
+          We've also emailed these details to <b id="c-email-to">you</b>. Please send proof of payment to
+          <a href="mailto:operations@sonderplace.com" class="font-semibold text-[var(--red)]">operations@sonderplace.com</a>.
+          Your place is confirmed once payment is received.
+        </p>
+      </div>
+
+      <!-- Shown when there is nothing stored. -->
+      <div id="c-missing" class="success" hidden>
+        <h2 class="text-[1.4rem]! font-[var(--head)] font-semibold">Check your email</h2>
+        <p>
+          We've sent your cost breakdown and bank transfer details to the email address you registered with.
+          Can't find it? Check your spam folder or write to
+          <a href="mailto:info@sonderplace.com" class="font-semibold text-[var(--red)]">info@sonderplace.com</a>.
+        </p>
+      </div>
+
+      <section id="share" class="share bg-[var(--dark)] text-[var(--on-dark)] rounded-[10px] p-7 grid gap-4" aria-labelledby="share-title">
+        <div class="grid gap-1.5">
+          <h2 id="share-title" class="text-[1.3rem]! leading-snug font-[var(--head)] font-semibold text-white">Know someone who should be in the room?</h2>
+          <p class="text-[var(--dark-muted)]">Share Origins with a co-founder, colleague or friend.</p>
+        </div>
+        <div class="share-row flex flex-wrap gap-2.5">
+          <button type="button" class="share-btn share-primary" data-share-native hidden>Share…</button>
+          {shareChannels.map((c) => (
+            <a class="share-btn" data-share={c.id} href="../" target="_blank" rel="noopener">{c.label}</a>
+          ))}
+          <button type="button" class="share-btn" data-share-copy>Copy link</button>
+        </div>
+      </section>
+
+      <p><a href="../" class="font-semibold text-[var(--red)] hover:underline">← Back to the workshop page</a></p>
+    </div>
+  </main>
+  <Footer />
+  <script>
+    import '../scripts/complete.js';
+  </script>
+</Layout>

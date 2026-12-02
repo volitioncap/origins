@@ -1,7 +1,6 @@
 ---
-import CurrencyToggle from './CurrencyToggle.astro';
 import TicketCard from './TicketCard.astro';
-import BundleCard from './BundleCard.astro';
+import GroupCard from './GroupCard.astro';
 import TeamCard from './TeamCard.astro';
 
 const inPersonPerks = [
@@ -21,7 +20,7 @@ const onlinePerks = [
 ];
 
 const teamPerks = [
-  'Discounted rate for 3+ seats',
+  'Team rate for 6 or more seats',
   'One invoice for your organisation',
   'Any mix of in-person and online seats',
   'A single point of contact for your team',
@@ -36,15 +35,8 @@ const teamPerks = [
         Choose how you'll join.
       </h2>
       <p class="lede text-[1.12rem] text-[var(--dark-muted)] max-w-[60ch] leading-relaxed">
-        Same programme and same facilitator, in-person or online. Coming with someone? Bundle two tickets and save 10%.
+        Same programme and same facilitator, in-person or online. Coming with others? Add up to four more people when you register and save 10%.
       </p>
-    </div>
-
-    <div class="controls flex flex-wrap gap-4 items-center justify-between mb-6">
-      <span class="muted text-[var(--dark-muted)] text-[0.95rem]">
-        Prices for March 20, 2027 · Lagos
-      </span>
-      <CurrencyToggle defaultCurrency="NGN" />
     </div>
 
     <p class="group-label font-[var(--head)] font-semibold text-[0.8rem] leading-none tracking-[0.12em] uppercase text-[var(--dark-muted)] my-10 mb-4 flex items-center gap-3">
@@ -55,7 +47,6 @@ const teamPerks = [
         type="inperson"
         title="In-person"
         subtitle="A full day in the room with Leke Alder in Lagos: a morning lecture, then an afternoon workshop."
-        initialPrice="₦600,000"
         badge="Limited seats"
         perks={inPersonPerks}
         buttonText="Select in-person"
@@ -65,7 +56,6 @@ const teamPerks = [
         type="online"
         title="Online"
         subtitle="Join live from anywhere. Past participants joined from 8 countries."
-        initialPrice="₦500,000"
         perks={onlinePerks}
         buttonText="Select online"
         buttonVariant="ghost"
@@ -73,13 +63,10 @@ const teamPerks = [
     </div>
 
     <p class="group-label font-[var(--head)] font-semibold text-[0.8rem] leading-none tracking-[0.12em] uppercase text-[var(--dark-muted)] my-10 mb-4 flex items-center gap-3">
-      Bundles
+      Groups
     </p>
     <div class="tk-grid grid grid-cols-1 md:grid-cols-2 gap-5">
-      <BundleCard
-        initialWasPrice="₦1,600,000"
-        initialAmtPrice="₦1,440,000"
-      />
+      <GroupCard />
       <TeamCard
         perks={teamPerks}
         contactEmail="info@sonderplace.com"
@@ -89,11 +76,11 @@ const teamPerks = [
     <div class="tk-note grid grid-cols-1 md:grid-cols-3 gap-6 mt-8 text-[0.9rem] text-[var(--dark-muted)]">
       <div>
         <b class="block text-[var(--on-dark)] mb-1 font-[var(--head)] font-semibold">Pay in naira or dollars</b>
-        Naira prices for payments in Nigeria, dollar prices for international cards.
+        Choose your currency when you register. You'll see the full cost breakdown and payment details right after.
       </div>
       <div>
-        <b class="block text-[var(--on-dark)] mb-1 font-[var(--head)] font-semibold">Bundles are 10% off</b>
-        The discount applies to the combined price of both tickets, whatever the mix.
+        <b class="block text-[var(--on-dark)] mb-1 font-[var(--head)] font-semibold">Groups of 2–5 save 10%</b>
+        The discount applies to the whole registration, whatever the mix of in-person and online.
       </div>
       <div>
         <b class="block text-[var(--on-dark)] mb-1 font-[var(--head)] font-semibold">Company invoices</b>

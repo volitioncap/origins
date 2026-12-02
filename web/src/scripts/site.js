@@ -1,4 +1,5 @@
 import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
+import { STORAGE_KEY } from './payment-ui.js';
 
 (function () {
   // ---- Config -------------------------------------------------------------
@@ -160,28 +161,12 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     setInterval(tick, 1000);
   }
 
-  // ---- Tickets & pricing --------------------------------------------------
-  var P = { inperson: { NGN: 600000, USD: 450, label: 'In-person' }, online: { NGN: 500000, USD: 375, label: 'Online' } };
-  var state = { cur: 'NGN', ticket: 'inperson', formats: ['inperson'] };
-
-  function fmt(n) { return (state.cur === 'NGN' ? '₦' : '$') + Math.round(n).toLocaleString('en-US'); }
-  function sum(fs) { return fs.reduce(function (a, f) { return a + P[f][state.cur]; }, 0); }
-  function comboLabel(fs) { if (fs[0] === fs[1]) return fs[0] === 'inperson' ? 'Both in-person' : 'Both online'; return 'One in-person, one online'; }
-
-  function renderPrices() {
-    document.querySelectorAll('[data-price]').forEach(function (el) { el.textContent = fmt(P[el.dataset.price][state.cur]); });
-    document.querySelectorAll('[data-combo]').forEach(function (el) { el.textContent = fmt(sum(el.dataset.combo.split(',')) * 0.9); });
-    var comboRadio = document.querySelector('input[name="combo"]:checked');
-    if (comboRadio) {
-      var c = comboRadio.value.split(',');
-      var wasEl = document.getElementById('bundle-was');
-      var amtEl = document.getElementById('bundle-amt');
-      if (wasEl) wasEl.textContent = fmt(sum(c));
-      if (amtEl) amtEl.textContent = fmt(sum(c) * 0.9);
-    }
-    document.querySelectorAll('[data-cur]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cur === state.cur); });
-    document.querySelectorAll('.tk[data-card]').forEach(function (t) { t.classList.toggle('selected', t.dataset.card === state.ticket); });
-  }
+  // ---- Registration state -------------------------------------------------
+  // No prices on this page: the Worker computes the cost and the
+  // "Complete your registration" page shows it.
+  var MAX_ATTENDEES = 5;
+  var LABELS = { inperson: 'In-person', online: 'Online' };
+  var currencyTouched = false;
 
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
@@ -256,45 +241,85 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
   // Initialize country pickers
   document.querySelectorAll('[data-cc]').forEach(initCC);
 
+
   // ---- Form Management (Astro Form DOM) -----------------------------------
-  var attendee1Fs = document.getElementById('attendee-fieldset-0');
-  var attendee2Fs = document.getElementById('attendee-fieldset-1');
+  var guestsEl = document.getElementById('guests');
+  var guestTpl = document.getElementById('guest-template');
+  var addGuestBtn = document.getElementById('add-guest');
+  var guestNote = document.getElementById('guest-note');
+  var guestSeq = 0;
 
-  function updateFormState() {
-    var isBundle = state.ticket === 'bundle';
-
-    if (attendee1Fs) {
-      var leg1 = attendee1Fs.querySelector('legend');
-      if (leg1) leg1.textContent = isBundle ? 'Attendee 1' : 'Your details';
-      var ip1 = document.getElementById('a1-ip');
-      var on1 = document.getElementById('a1-on');
-      if (state.formats[0] === 'online') {
-        if (on1) on1.checked = true;
-      } else {
-        if (ip1) ip1.checked = true;
-      }
-    }
-
-    if (attendee2Fs) {
-      attendee2Fs.hidden = !isBundle;
-      if (isBundle) {
-        var ip2 = document.getElementById('a2-ip');
-        var on2 = document.getElementById('a2-on');
-        if (state.formats[1] === 'online') {
-          if (on2) on2.checked = true;
-        } else {
-          if (ip2) ip2.checked = true;
-        }
-      }
-    }
+  function guestFieldsets() {
+    return guestsEl ? Array.prototype.slice.call(guestsEl.querySelectorAll('[data-guest]')) : [];
   }
 
-  // Country select auto-updates country code
+  function renumberGuests() {
+    var list = guestFieldsets();
+    list.forEach(function (fs, i) {
+      var num = fs.querySelector('[data-guest-num]');
+      if (num) num.textContent = String(i + 2);
+    });
+    var full = list.length >= MAX_ATTENDEES - 1;
+    if (addGuestBtn) addGuestBtn.hidden = full;
+    if (guestNote) {
+      guestNote.textContent = full
+        ? 'That’s the maximum of ' + MAX_ATTENDEES + ' people per registration. For larger groups, email info@sonderplace.com.'
+        : list.length
+          ? 'You can add ' + (MAX_ATTENDEES - 1 - list.length) + ' more. Your group gets 10% off, and all updates go to you.'
+          : 'Registering others? Add up to ' + (MAX_ATTENDEES - 1) + ' more people. Groups of 2 or more get 10% off, and all updates go to you.';
+    }
+    var leg = document.querySelector('#attendee-fieldset-0 legend');
+    if (leg) leg.textContent = list.length ? 'Your details (main contact)' : 'Your details';
+  }
+
+  function addGuest(focus) {
+    if (!guestsEl || !guestTpl || guestFieldsets().length >= MAX_ATTENDEES - 1) return null;
+    var frag = guestTpl.content.cloneNode(true);
+    var fs = frag.querySelector('[data-guest]');
+    var id = 'g' + (++guestSeq);
+    fs.id = 'guest-' + id;
+    fs.querySelectorAll('input[data-attend]').forEach(function (r) {
+      r.name = id + '-attend';
+      r.id = id + '-' + r.value;
+    });
+    fs.querySelectorAll('input[name]:not([data-attend])').forEach(function (inp) { inp.id = id + '-' + inp.name; });
+    var removeBtn = fs.querySelector('[data-remove-guest]');
+    if (removeBtn) {
+      removeBtn.addEventListener('click', function () {
+        fs.remove();
+        renumberGuests();
+        renderSummary();
+        validate(false);
+        if (addGuestBtn && !addGuestBtn.hidden) addGuestBtn.focus();
+      });
+    }
+    guestsEl.appendChild(frag);
+    renumberGuests();
+    renderSummary();
+    validate(false);
+    if (focus) {
+      var first = fs.querySelector('input[name="first"]');
+      if (first) first.focus();
+    }
+    return fs;
+  }
+
+  if (addGuestBtn) addGuestBtn.addEventListener('click', function () { addGuest(true); });
+
+  // Country select auto-updates country code, and suggests the payment currency
+  // until the person picks one themselves.
   document.querySelectorAll('[data-country]').forEach(function (s) {
     s.addEventListener('change', function () {
       var cc = s.closest('fieldset').querySelector('[data-cc]');
       if (cc && !cc.dataset.touched) setCC(cc, s.value);
+      if (!currencyTouched) {
+        var target = document.getElementById(s.value === 'NG' ? 'cur-ngn' : 'cur-usd');
+        if (target) target.checked = true;
+      }
     });
+  });
+  document.querySelectorAll('input[name="currency"]').forEach(function (r) {
+    r.addEventListener('change', function () { currencyTouched = true; });
   });
 
   // Occupation dropdown toggles Employment Level
@@ -313,53 +338,47 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     });
   });
 
-  // Radio button change inside attendee fieldsets
-  document.querySelectorAll('.attendee-fs input[type=radio]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      var fs = r.closest('fieldset');
-      var idx = fs ? +fs.dataset.attendee : 0;
-      state.formats[idx] = r.value === 'online' ? 'online' : 'inperson';
-      if (state.ticket === 'bundle') {
-        var key = state.formats.slice().sort().join(',');
-        var map = { 'inperson,inperson': 'combo-ii', 'online,online': 'combo-oo', 'inperson,online': 'combo-io' };
-        var targetRadio = document.getElementById(map[key]);
-        if (targetRadio) targetRadio.checked = true;
-      } else {
-        state.ticket = r.value;
-      }
-      renderPrices();
-      renderSummary();
-      validate(false);
-    });
-  });
-
-  function renderSummary() {
-    var lines = state.formats.map(function (f, i) {
-      return '<div class="row flex justify-between gap-3"><span>' + (state.ticket === 'bundle' ? 'Attendee ' + (i + 1) + ' · ' : '') + P[f].label + '</span><span>' + fmt(P[f][state.cur]) + '</span></div>';
-    });
-    var isB = state.ticket === 'bundle';
-    if (isB) lines.unshift('<div class="row flex justify-between gap-3"><span>2-in-1 Bundle</span><span>' + comboLabel(state.formats) + '</span></div>');
-    var sLines = document.getElementById('s-lines');
-    if (sLines) sLines.innerHTML = lines.join('');
-    var s = sum(state.formats), d = isB ? s * 0.1 : 0;
-    var discRow = document.getElementById('s-disc-row');
-    var sDisc = document.getElementById('s-disc');
-    var sTotal = document.getElementById('s-total');
-    if (discRow) discRow.hidden = !isB;
-    if (sDisc) sDisc.textContent = '−' + fmt(d);
-    if (sTotal) sTotal.textContent = fmt(s - d);
+  function attendanceOf(fs) {
+    var r = fs && fs.querySelector('input[type=radio]:checked');
+    return r && r.value === 'online' ? 'online' : 'inperson';
   }
 
-  function select(t) {
-    state.ticket = t;
-    if (t === 'bundle') {
-      var checkedCombo = document.querySelector('input[name="combo"]:checked');
-      state.formats = checkedCombo ? checkedCombo.value.split(',') : ['inperson', 'inperson'];
-    } else {
-      state.formats = [t];
+  function nameOf(fs) {
+    var f = fs.querySelector('[name="first"]'), l = fs.querySelector('[name="last"]');
+    return [(f && f.value.trim()) || '', (l && l.value.trim()) || ''].join(' ').trim();
+  }
+
+  function renderSummary() {
+    var mainFs = document.getElementById('attendee-fieldset-0');
+    var all = [mainFs].concat(guestFieldsets()).filter(Boolean);
+    var sLines = document.getElementById('s-lines');
+    if (sLines) {
+      sLines.textContent = '';
+      all.forEach(function (fs, i) {
+        var row = document.createElement('div');
+        row.className = 'row flex justify-between gap-3';
+        var who = document.createElement('span');
+        who.textContent = nameOf(fs) || (i === 0 ? 'You' : 'Attendee ' + (i + 1));
+        var how = document.createElement('span');
+        how.className = 'text-(--dark-muted)';
+        how.textContent = LABELS[attendanceOf(fs)];
+        row.appendChild(who); row.appendChild(how);
+        sLines.appendChild(row);
+      });
     }
-    renderPrices();
-    updateFormState();
+    var discRow = document.getElementById('s-disc-row');
+    if (discRow) discRow.hidden = all.length < 2;
+  }
+
+  /** Ticket "Select" buttons set the main attendee's format, or add a guest. */
+  function select(t) {
+    if (t === 'group') {
+      if (!guestFieldsets().length) addGuest(false);
+    } else {
+      var radio = document.getElementById(t === 'online' ? 'a1-on' : 'a1-ip');
+      if (radio) radio.checked = true;
+    }
+    document.querySelectorAll('.tk[data-card]').forEach(function (c) { c.classList.toggle('selected', c.dataset.card === t); });
     renderSummary();
     validate(false);
   }
@@ -499,21 +518,21 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
     var hint = document.getElementById('hint');
     if (hint) {
       hint.textContent = ok
-        ? 'Ready. We’ll show your bank transfer details next.'
+        ? 'Ready. We’ll show your cost breakdown and payment details next.'
         : 'Complete all required fields to continue.';
     }
     return ok;
   }
 
+
   // ---- Payload & Submission -----------------------------------------------
-  function collect(i) {
-    var fs = document.getElementById('attendee-fieldset-' + i);
-    if (!fs) return null;
+  function collect() {
+    var fs = document.getElementById('attendee-fieldset-0');
     function v(n) { var el = fs.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; }
     var occ = v('occupation');
     var countrySel = fs.querySelector('[name="country"]');
     var sourceEl = document.getElementById('f-source');
-    var checkedRadio = fs.querySelector('input[type=radio]:checked');
+    var curEl = document.querySelector('input[name="currency"]:checked');
     return {
       firstName: v('first'),
       lastName: v('last'),
@@ -527,163 +546,48 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
       role: v('role'),
       city: v('city'),
       country: (BY_ISO[countrySel ? countrySel.value : ''] || {}).name || (countrySel ? countrySel.value : ''),
-      attendanceType: checkedRadio && checkedRadio.value === 'online' ? 'virtual' : 'in-person',
+      attendanceType: attendanceOf(fs) === 'online' ? 'virtual' : 'in-person',
       source: sourceEl ? sourceEl.value : '',
-      currency: state.cur,
-      bundle: state.ticket === 'bundle',
-      cohortId: COHORT_ID
+      currency: curEl ? curEl.value : 'NGN',
+      cohortId: COHORT_ID,
+      guests: guestFieldsets().map(function (g) {
+        function gv(n) { var el = g.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; }
+        return {
+          firstName: gv('first'),
+          lastName: gv('last'),
+          email: gv('email'),
+          attendanceType: attendanceOf(g) === 'online' ? 'virtual' : 'in-person',
+        };
+      }),
     };
   }
 
   async function submitRegistration() {
     var btn = document.getElementById('pay-btn'), err = document.getElementById('err');
-    var results = [];
     if (err) err.hidden = true;
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-
-    var count = state.ticket === 'bundle' ? 2 : 1;
     var submitUrl = (form && form.getAttribute('action')) || WORKER_URL;
 
     try {
-      for (var i = 0; i < count; i++) {
-        var payload = collect(i);
-        var res = await fetch(submitUrl, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        var body = await res.json().catch(function () { return {}; });
-        if (!res.ok || !body.success) throw new Error(body.message || 'Something went wrong. Please try again.');
-        results.push(body);
-      }
-      showSuccess(results);
+      var res = await fetch(submitUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(collect())
+      });
+      var body = await res.json().catch(function () { return {}; });
+      if (!res.ok || !body.success) throw new Error(body.message || 'Something went wrong. Please try again.');
+      // Hand the breakdown to the next page. Nothing personal goes in the URL;
+      // if storage is unavailable the page falls back to "check your email".
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(body)); } catch (e) {}
+      window.location.href = 'complete/';
     } catch (e) {
-      var msg = e.message || 'Something went wrong. Please try again.';
-      if (results.length) {
-        msg = 'Attendee ' + (results.length + 1) + ' could not be registered: ' + msg + ' Already registered: ' + results.map(function (r) { return r.reference; }).join(', ') + '. Please email info@sonderplace.com with these references.';
-      }
-      if (err) { err.textContent = msg; err.hidden = false; }
-      if (btn) { btn.disabled = false; btn.textContent = 'Reserve my place'; }
+      if (err) { err.textContent = e.message || 'Something went wrong. Please try again.'; err.hidden = false; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Register'; }
       validate(false);
     }
   }
 
-  // Adds a label/value row to a <dl>. When copyValue is given, a Copy button
-  // puts exactly that text on the clipboard (e.g. the amount without ₦ or commas).
-  function addDetailRow(dl, label, value, copyValue) {
-    if (!value) return;
-    var dt = document.createElement('dt'); dt.textContent = label;
-    var dd = document.createElement('dd');
-    var val = document.createElement('span'); val.textContent = value;
-    dd.appendChild(val);
-    if (copyValue) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'copy-btn';
-      btn.textContent = 'Copy';
-      btn.setAttribute('aria-label', 'Copy ' + label.toLowerCase());
-      btn.addEventListener('click', function () {
-        copyText(copyValue).then(function (ok) {
-          btn.textContent = ok ? 'Copied' : 'Copy failed';
-          btn.classList.toggle('is-copied', ok);
-          clearTimeout(btn._reset);
-          btn._reset = setTimeout(function () {
-            btn.textContent = 'Copy';
-            btn.classList.remove('is-copied');
-          }, 2000);
-        });
-      });
-      dd.appendChild(btn);
-    }
-    dl.appendChild(dt); dl.appendChild(dd);
-  }
-
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
-    }
-    return Promise.resolve(legacyCopy(text));
-  }
-
-  function legacyCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  }
-
-  function showSuccess(results) {
-    var box = document.getElementById('success');
-    if (!box) return;
-    box.textContent = '';
-    var h = document.createElement('h3'); h.textContent = 'Registration received';
-    var p = document.createElement('p');
-    p.textContent = 'We have emailed your payment details. Complete your bank transfer quoting the reference below to secure your place.';
-    box.appendChild(h); box.appendChild(p);
-
-    // One block per registration (a bundle returns two), each with its own
-    // reference and amount to copy.
-    results.forEach(function (r, i) {
-      var wrap = document.createElement('div'); wrap.className = 'acct';
-      var title = document.createElement('b');
-      title.textContent = results.length > 1 ? 'Attendee ' + (i + 1) + ' payment' : 'Your payment';
-      var dl = document.createElement('dl');
-      addDetailRow(dl, 'Reference', r.reference, r.reference);
-      var rawAmount = typeof r.totalAmount === 'number'
-        ? String(r.totalAmount)
-        : String(r.totalLabel || '').replace(/[^\d.]/g, '');
-      addDetailRow(dl, 'Amount', r.totalLabel, rawAmount);
-      wrap.appendChild(title); wrap.appendChild(dl);
-      box.appendChild(wrap);
-    });
-
-    if (results[0] && results[0].bankDetails) {
-      var bank = results[0].bankDetails;
-      if (bank.accounts) {
-        bank.accounts.forEach(function (a) {
-          var wrap = document.createElement('div'); wrap.className = 'acct';
-          var title = document.createElement('b'); title.textContent = a.label;
-          var dl = document.createElement('dl');
-          addDetailRow(dl, 'Account name', a.accountName);
-          addDetailRow(dl, 'Account number', a.accountNumber, a.accountNumber && String(a.accountNumber).replace(/\s/g, ''));
-          addDetailRow(dl, 'Bank', a.bankName && a.bankName.trim());
-          addDetailRow(dl, 'Routing number', a.routingNumber);
-          addDetailRow(dl, 'Email', a.email);
-          wrap.appendChild(title); wrap.appendChild(dl);
-          box.appendChild(wrap);
-        });
-      }
-    }
-
-    var note = document.createElement('p');
-    note.textContent = 'Please send proof of payment to info@sonderplace.com.';
-    box.appendChild(note);
-
-    var regGrid = document.querySelector('#register .reg-grid');
-    if (regGrid) regGrid.hidden = true;
-    box.hidden = false;
-    box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }
-
   // ---- Wiring -------------------------------------------------------------
-  document.querySelectorAll('[data-cur]').forEach(function (b) {
-    b.addEventListener('click', function () { state.cur = b.dataset.cur; renderPrices(); renderSummary(); });
-  });
-
-  document.querySelectorAll('input[name="combo"]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      renderPrices();
-      if (state.ticket === 'bundle') select('bundle');
-    });
-  });
-
   document.querySelectorAll('[data-select]').forEach(function (b) {
     b.addEventListener('click', function () {
       select(b.dataset.select);
@@ -703,7 +607,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
       }
     }, true);
 
-    // Live input validation
+    // Live input validation; names feed the summary
     form.addEventListener('input', function (e) {
       var el = e.target;
       if (el && el.name === 'email') {
@@ -711,6 +615,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
       } else if (el && el.dataset.touched === '1') {
         validateField(el, true);
       }
+      if (el && (el.name === 'first' || el.name === 'last')) renderSummary();
       validate(false);
     });
 
@@ -721,6 +626,7 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
         el.dataset.touched = '1';
         validateField(el, true);
       }
+      if (el && el.type === 'radio') renderSummary();
       validate(false);
     });
 
@@ -738,7 +644,9 @@ import { COUNTRIES, BY_ISO, PINNED_ISO, flag } from '../data/countries';
       }
       submitRegistration();
     });
-  }
 
-  select('inperson');
+    renumberGuests();
+    renderSummary();
+    validate(false);
+  }
 })();

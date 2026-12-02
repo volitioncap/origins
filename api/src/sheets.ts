@@ -102,11 +102,12 @@ export async function ensureOriginsTabExists(token: string, sheetTab: string, co
   });
 }
 
-export async function appendRow(token: string, a1Range: string, row: (string | number)[]) {
+/** Appends one or more rows. Pass an array of rows to write a group in one call. */
+export async function appendRow(token: string, a1Range: string, rows: (string | number)[][]) {
   const range = encodeURIComponent(a1Range);
   await sheetsFetch(
     token,
     `/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
-    { method: "POST", body: JSON.stringify({ values: [row] }) },
+    { method: "POST", body: JSON.stringify({ values: rows }) },
   );
 }

@@ -1,0 +1,47 @@
+---
+// One additional attendee: name, email and attendance only. Rendered inside a
+// <template>; site.js clones it, numbers it and gives the radios unique names.
+---
+
+<fieldset class="guest-fs border border-[var(--line)] rounded-[10px] p-6 m-0 bg-[var(--surface)] min-w-0" data-guest>
+  <legend class="font-[var(--head)] font-semibold text-[1rem] px-2">Attendee <span data-guest-num></span></legend>
+  <div class="fields grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="field full grid gap-[6px] text-[0.85rem] font-semibold min-w-0 col-span-full" role="radiogroup" aria-label="How will they attend?">
+      <span class="lbl block">How will they attend? <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
+      <div class="attend grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-0.5">
+        <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
+          <input type="radio" data-attend value="inperson" checked class="accent-[var(--red)] w-4 h-4 m-0" />
+          <span>In-person</span>
+        </label>
+        <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
+          <input type="radio" data-attend value="online" class="accent-[var(--red)] w-4 h-4 m-0" />
+          <span>Online</span>
+        </label>
+      </div>
+    </div>
+
+    <label class="field grid gap-[6px] text-[0.85rem] font-semibold min-w-0">
+      <span class="lbl block">First name <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
+      <input name="first" type="text" required autocomplete="off" placeholder="Ada"
+        class="font-[var(--body)] font-normal text-[0.98rem] p-3 px-[14px] border border-[var(--line)] rounded-lg bg-[var(--paper)] text-[var(--ink)] w-full min-w-0" />
+      <span class="field-err" role="alert" hidden></span>
+    </label>
+
+    <label class="field grid gap-[6px] text-[0.85rem] font-semibold min-w-0">
+      <span class="lbl block">Last name <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
+      <input name="last" type="text" required autocomplete="off" placeholder="Obi"
+        class="font-[var(--body)] font-normal text-[0.98rem] p-3 px-[14px] border border-[var(--line)] rounded-lg bg-[var(--paper)] text-[var(--ink)] w-full min-w-0" />
+      <span class="field-err" role="alert" hidden></span>
+    </label>
+
+    <label class="field full grid gap-[6px] text-[0.85rem] font-semibold min-w-0 col-span-full">
+      <span class="lbl block">Email <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
+      <input name="email" type="email" required autocomplete="off" placeholder="ada@example.com"
+        class="font-[var(--body)] font-normal text-[0.98rem] p-3 px-[14px] border border-[var(--line)] rounded-lg bg-[var(--paper)] text-[var(--ink)] w-full min-w-0" />
+      <span class="field-err" role="alert" hidden></span>
+    </label>
+  </div>
+  <button type="button" data-remove-guest class="mt-4 font-[var(--head)] font-semibold text-[0.85rem] text-[var(--red)] bg-transparent border-0 p-0 cursor-pointer hover:underline">
+    Remove this attendee
+  </button>
+</fieldset>

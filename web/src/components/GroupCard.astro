@@ -1,0 +1,36 @@
+---
+// Group registration: replaces the old 2-in-1 bundle. No prices on the public
+// page; the cost breakdown appears after registering.
+const perks = [
+  'Register up to 5 people in one go',
+  '10% off the whole registration',
+  'Any mix of in-person and online',
+  'One payment and one point of contact: you',
+];
+---
+
+<article
+  class="tk bg-[var(--surface)] text-[var(--ink)] rounded-[10px] p-[30px] flex flex-col gap-[18px] relative border-2 border-transparent"
+  data-card="group"
+>
+  <span class="flag absolute -top-3 left-[26px] bg-[var(--red)] text-white font-[var(--head)] font-semibold text-[0.68rem] leading-none tracking-[0.1em] uppercase py-[6px] px-[10px] rounded">
+    Save 10%
+  </span>
+  <div>
+    <h3 class="text-[1.5rem] font-[var(--head)] font-semibold leading-tight m-0">Coming with others?</h3>
+    <p class="sub text-[var(--muted)] text-[0.95rem] mt-1">
+      Bring a co-founder, partner or colleagues. Add them on the form with just their name, email and how they'll attend.
+    </p>
+  </div>
+  <ul class="list-none m-0 p-0 grid gap-[10px] text-[0.95rem]">
+    {perks.map((perk) => (
+      <li class="grid grid-cols-[18px_1fr] gap-[10px] items-start">
+        <span class="w-[10px] h-[10px] mt-[6px] border-2 border-[var(--red)] rounded-full block shrink-0" />
+        <span>{perk}</span>
+      </li>
+    ))}
+  </ul>
+  <button class="btn btn-red mt-auto w-full" type="button" data-select="group">
+    Register a group
+  </button>
+</article>

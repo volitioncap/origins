@@ -38,9 +38,12 @@ export function getOriginsPrice(type: OriginsAttendanceType, currency: "USD" | "
   return PRICES[type][currency];
 }
 
-// Bundle: two tickets, 10% off each ticket. The page's combined 10% is the same
-// as applying 10% to each ticket, so each request carries its own discount.
-export const BUNDLE_DISCOUNT = 0.1;
+// Group pricing: a registration can include up to MAX_ATTENDEES people (the main
+// attendee plus guests). Two or more people get GROUP_DISCOUNT off the total.
+export const MAX_ATTENDEES = 5;
+export const GROUP_DISCOUNT = 0.1;
+/** Kept for the old single-attendee "bundle" requests from the previous form. */
+export const BUNDLE_DISCOUNT = GROUP_DISCOUNT;
 
 // ---- Form options. These must match the <option> lists in checkout/index.html.
 export const GENDER_OPTIONS = ["Male", "Female", "Prefer not to say"] as const;

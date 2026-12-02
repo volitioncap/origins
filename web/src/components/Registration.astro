@@ -1,6 +1,7 @@
 ---
 import AttendeeFieldset from './AttendeeFieldset.astro';
 import OrderSummary from './OrderSummary.astro';
+import GuestFieldset from './GuestFieldset.astro';
 
 interface Props {
   workerUrl?: string;
@@ -22,8 +23,10 @@ const defaultSources = [
 ];
 
 const {
-  // workerUrl = import.meta.env.PUBLIC_WORKER_URL || '/submit',
-  workerUrl = 'https://api.origins.sonderplace.com/submit',
+  // Set PUBLIC_WORKER_URL at build time to point the form at another Worker
+  // (e.g. a local `wrangler dev`). Defaults to production.
+  // Only a full http(s) URL is accepted; anything else (e.g. a bare hostname) falls back.
+  workerUrl = /^https?:\/\//.test(import.meta.env.PUBLIC_WORKER_URL || '') ? import.meta.env.PUBLIC_WORKER_URL : 'https://api.origins.sonderplace.com/submit',
   cohortSubtitle = 'March 20, 2027 · Lagos · In-person & online · hosted by Leke Alder',
   sourceOptions = defaultSources,
 } = Astro.props;
@@ -41,14 +44,24 @@ const {
       </p>
     </div>
 
-    <div class="success bg-[var(--surface)] border border-[var(--line)] rounded-[10px] p-8 grid gap-[18px] text-[var(--ink)]" id="success" hidden></div>
-
     <div class="reg-grid grid grid-cols-1 min-[901px]:grid-cols-[1fr_340px] gap-10 items-start">
       <form class="reg-form grid gap-7" id="reg-form" method="POST" action={workerUrl} novalidate>
         <div id="attendees" class="grid gap-7">
           <AttendeeFieldset index={0} label="Your details" defaultAttendance="inperson" />
-          <AttendeeFieldset index={1} label="Attendee 2" defaultAttendance="inperson" hidden={true} />
+          <div id="guests" class="grid gap-7"></div>
         </div>
+
+        <div class="add-guest grid gap-2 justify-items-start">
+          <button type="button" id="add-guest" class="btn btn-ghost text-[var(--ink)]">
+            <span aria-hidden="true">+</span> Add another attendee
+          </button>
+          <p id="guest-note" class="text-[0.88rem] text-[var(--muted)] m-0">
+            Registering others? Add up to 4 more people. Groups of 2 or more get 10% off, and all updates go to you.
+          </p>
+        </div>
+        <template id="guest-template">
+          <GuestFieldset />
+        </template>
 
         <fieldset class="border border-[var(--line)] rounded-[10px] p-6 m-0 bg-[var(--surface)] min-w-0">
           <legend class="font-[var(--head)] font-semibold text-[1rem] px-2">One last thing</legend>
@@ -70,6 +83,20 @@ const {
               </select>
               <span class="field-err" role="alert" hidden></span>
             </label>
+
+            <div class="field full grid gap-[6px] text-[0.85rem] font-semibold min-w-0 col-span-full" role="radiogroup" aria-label="Which currency will you pay in?">
+              <span class="lbl block">Which currency will you pay in? <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
+              <div class="attend grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-0.5">
+                <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
+                  <input type="radio" name="currency" id="cur-ngn" value="NGN" checked class="accent-[var(--red)] w-4 h-4 m-0" />
+                  <span>Naira (₦) · bank transfer in Nigeria</span>
+                </label>
+                <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
+                  <input type="radio" name="currency" id="cur-usd" value="USD" class="accent-[var(--red)] w-4 h-4 m-0" />
+                  <span>US dollars ($) · ACH or Zelle</span>
+                </label>
+              </div>
+            </div>
           </div>
         </fieldset>
       </form>

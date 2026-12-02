@@ -1,14 +1,19 @@
 /**
  * Cloudflare Worker: Origins registration endpoint.
  *
- * The registration form is the source of truth. This Worker accepts only the
- * fields the form asks for. Anything else in the request is ignored, and the
- * same field set is used for:
- *  - validation (required fields and allowed option values)
- *  - the Google Sheet row (Origins tab)
- *  - the attendee email and the internal copy
+ * One request registers a group: the main attendee (full details) plus up to
+ * MAX_ATTENDEES - 1 guests (name, email and attendance only). Prices live only
+ * here; the public page shows none. The response carries the cost breakdown and
+ * bank details for the "Complete your registration" page.
  *
- * Secrets / vars (set with `wrangler secret put` or in wrangler.toml [vars]):
+ * The same field set is used for:
+ *  - validation (required fields and allowed option values)
+ *  - the Google Sheet rows (one per attendee, sharing one reference)
+ *  - the email to the main attendee and the internal copy
+ *
+ * All follow-up goes to the main attendee. Guests receive no email.
+ *
+ * Secrets / vars (set with `wrangler secret put` or in wrangler.jsonc vars):
  *  GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, RESEND_API_KEY, INFO_EMAIL, MAIL_FROM
  */
 
@@ -19,6 +24,8 @@ import {
   EMPLOYMENT_LEVEL_OPTIONS,
   GENDER_OPTIONS,
   getOriginsPrice,
+  GROUP_DISCOUNT,
+  MAX_ATTENDEES,
   OCCUPATION_OPTIONS,
   ORIGINS_ATTENDANCE_LABELS,
   ORIGINS_COHORT_IDS,
@@ -42,29 +49,37 @@ export interface Env {
 
 type Currency = "USD" | "NGN";
 
-/** The sheet columns, in order. One entry per form field plus the generated values. */
+/**
+ * The sheet header, in the same order as the row written below. Columns A and N
+ * are written blank (kept from the original layout so existing rows stay
+ * aligned). The last three columns are new and only describe groups.
+ */
 const ORIGINS_SHEET_COLUMNS = [
-  "Submitted At",
-  "Reference",
+  "",
   "Name",
   "Email",
   "Phone",
   "Gender",
   "Occupation",
   "Employment Level",
+  "Location",
   "Company",
   "Role",
-  "City",
-  "Country",
+  "How Heard",
   "Attendance Type",
   "Ticket",
+  "",
   "Currency",
   "Total",
-  "How Heard",
   "Payment Status",
+  "Reference",
+  "Submitted At",
+  "Group Size",
+  "Lead Attendee",
+  "Lead Email",
 ] as const;
 
-/** Only these fields are read from the request. Anything else is discarded. */
+/** The main attendee. Only these fields are read from the request. */
 interface Registration {
   firstName: string;
   lastName: string;
@@ -81,8 +96,18 @@ interface Registration {
   attendanceType: OriginsAttendanceType;
   currency: Currency;
   source: string;
-  bundle: boolean;
+  /** Old single-attendee form: true for each half of a 2-in-1 bundle. */
+  legacyBundle: boolean;
   cohortId: OriginsCohortId;
+  guests: Guest[];
+}
+
+/** An additional attendee: name, email and attendance only. */
+interface Guest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  attendanceType: OriginsAttendanceType;
 }
 
 // ---------- helpers ----------------------------------------------------------
@@ -105,6 +130,8 @@ const json = (body: unknown, status = 200, origin = "*") =>
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isAttendance = (v: unknown): v is OriginsAttendanceType => v === "in-person" || v === "virtual";
 
 /** Reads only the form fields, checks them, and returns a clean Registration. */
 function parseForm(body: any): { ok: true; data: Registration } | { ok: false; message: string } {
@@ -135,13 +162,34 @@ function parseForm(body: any): { ok: true; data: Registration } | { ok: false; m
   if (!(SOURCE_OPTIONS as readonly string[]).includes(source)) issues.push("How did you hear about us is required");
 
   const attendanceType = body?.attendanceType;
-  if (attendanceType !== "in-person" && attendanceType !== "virtual") issues.push("Invalid attendance type");
+  if (!isAttendance(attendanceType)) issues.push("Invalid attendance type");
 
   const currency = body?.currency;
   if (currency !== "USD" && currency !== "NGN") issues.push("Invalid currency");
 
   const cohortRaw = body?.cohortId;
   if (!(ORIGINS_COHORT_IDS as readonly string[]).includes(cohortRaw)) issues.push("Invalid cohort");
+
+  // Guests: optional, capped so the whole group is at most MAX_ATTENDEES.
+  const rawGuests: unknown[] = Array.isArray(body?.guests) ? body.guests : [];
+  if (rawGuests.length > MAX_ATTENDEES - 1) {
+    issues.push(`You can register up to ${MAX_ATTENDEES} people at once. For larger groups, email info@sonderplace.com`);
+  }
+  const guests: Guest[] = [];
+  rawGuests.slice(0, MAX_ATTENDEES - 1).forEach((g: any, i) => {
+    const n = i + 2;
+    const guest = {
+      firstName: str(g?.firstName),
+      lastName: str(g?.lastName),
+      email: str(g?.email),
+      attendanceType: g?.attendanceType,
+    };
+    if (!guest.firstName) issues.push(`Attendee ${n}: first name is required`);
+    if (!guest.lastName) issues.push(`Attendee ${n}: last name is required`);
+    if (!EMAIL_RE.test(guest.email)) issues.push(`Attendee ${n}: a valid email is required`);
+    if (!isAttendance(guest.attendanceType)) issues.push(`Attendee ${n}: invalid attendance type`);
+    guests.push(guest as Guest);
+  });
 
   if (issues.length) return { ok: false, message: issues.join(", ") };
 
@@ -163,8 +211,9 @@ function parseForm(body: any): { ok: true; data: Registration } | { ok: false; m
       attendanceType,
       currency,
       source,
-      bundle: body?.bundle === true,
+      legacyBundle: guests.length === 0 && body?.bundle === true,
       cohortId: cohortRaw,
+      guests,
     },
   };
 }
@@ -245,16 +294,40 @@ export default {
     if (!cohort.registrationOpen) {
       return json({ success: false, message: "Registration for Origins is closed." }, 403, origin);
     }
-    if (!cohort.inPersonOpen && r.attendanceType === "in-person") {
+    const everyone = [
+      { firstName: r.firstName, lastName: r.lastName, email: r.email, attendanceType: r.attendanceType },
+      ...r.guests,
+    ];
+    if (!cohort.inPersonOpen && everyone.some((a) => a.attendanceType === "in-person")) {
       return json({ success: false, message: "In-person registration is closed." }, 403, origin);
     }
 
-    // Amounts
+    // Amounts. Each attendee's ticket at list price, then the group discount on
+    // the subtotal when two or more people register together.
     const formatAmount = r.currency === "NGN" ? formatNGN : formatUSD;
-    const listPrice = getOriginsPrice(r.attendanceType as OriginsAttendanceType, r.currency);
-    const discount = r.bundle ? Math.round(listPrice * BUNDLE_DISCOUNT) : 0;
-    const totalAmount = listPrice - discount;
+    const groupSize = everyone.length;
+    const attendees = everyone.map((a, i) => {
+      const amount = getOriginsPrice(a.attendanceType, r.currency);
+      return {
+        name: `${a.firstName} ${a.lastName}`,
+        email: a.email,
+        isLead: i === 0,
+        attendanceType: a.attendanceType,
+        attendanceLabel: ORIGINS_ATTENDANCE_LABELS[a.attendanceType],
+        amount,
+        amountLabel: formatAmount(amount),
+      };
+    });
+    const subtotal = attendees.reduce((sum, a) => sum + a.amount, 0);
+    const discountRate = groupSize >= 2 ? GROUP_DISCOUNT : r.legacyBundle ? BUNDLE_DISCOUNT : 0;
+    const discount = Math.round(subtotal * discountRate);
+    const totalAmount = subtotal - discount;
     const totalLabel = formatAmount(totalAmount);
+    const discountLabel = discount
+      ? groupSize >= 2
+        ? `Group discount (${discountRate * 100}% for ${groupSize} people)`
+        : `2-in-1 Bundle discount (${discountRate * 100}%)`
+      : "";
 
     const reference = `ORIGINS-${Date.now().toString(36).toUpperCase()}-${Math.random()
       .toString(36)
@@ -262,16 +335,11 @@ export default {
       .toUpperCase()}`;
 
     const basketLines = [
-      {
-        label: `Your ticket – ${ORIGINS_ATTENDANCE_LABELS[r.attendanceType]}`,
-        amountLabel: formatAmount(listPrice),
-      },
-      ...(r.bundle
-        ? [{
-            label: `2-in-1 Bundle discount (${BUNDLE_DISCOUNT * 100}%)`,
-            amountLabel: `−${formatAmount(discount)}`,
-          }]
-        : []),
+      ...attendees.map((a) => ({
+        label: `${a.name} – ${a.attendanceLabel}`,
+        amountLabel: a.amountLabel,
+      })),
+      ...(discount ? [{ label: discountLabel, amountLabel: `−${formatAmount(discount)}` }] : []),
     ];
 
     // Form fields shown in the email. Only fields the form asked for.
@@ -289,15 +357,19 @@ export default {
     ];
 
     const submittedAt = new Date().toISOString();
-    const ticketLabel = r.bundle ? "2-in-1 Bundle" : "Individual";
+    const leadName = `${r.firstName} ${r.lastName}`;
+    const ticketLabel = groupSize >= 2 ? `Group of ${groupSize}` : r.legacyBundle ? "2-in-1 Bundle" : "Individual";
 
-    // 1. Save the row. A failure is logged and does not block the response.
+    // 1. Save one row per attendee, all sharing the reference. The group total
+    //    sits on the main attendee's row only, so revenue isn't counted twice.
+    //    A failure is logged and does not block the response.
     try {
       const token = await getSheetsAccessToken(env.GOOGLE_CLIENT_EMAIL, env.GOOGLE_PRIVATE_KEY);
       await ensureOriginsTabExists(token, cohort.sheetTab, ORIGINS_SHEET_COLUMNS);
-      await appendRow(token, `${quoteTab(cohort.sheetTab)}!A:R`, [
-        '',
-        `${r.firstName} ${r.lastName}`,
+      const lastCol = String.fromCharCode("A".charCodeAt(0) + ORIGINS_SHEET_COLUMNS.length - 1);
+      const leadRow = [
+        "",
+        leadName,
         r.email,
         r.phoneCountryCode ? `${r.phoneCountryCode} ${r.phone}` : r.phone,
         r.gender,
@@ -309,45 +381,71 @@ export default {
         r.source,
         ORIGINS_ATTENDANCE_LABELS[r.attendanceType],
         ticketLabel,
-        '',
+        "",
         r.currency,
         totalLabel,
         "Awaiting Bank Transfer",
         reference,
         submittedAt,
+        groupSize,
+        leadName,
+        r.email,
+      ];
+      const guestRows = attendees.slice(1).map((a) => [
+        "",
+        a.name,
+        a.email,
+        "", "", "", "", "", "", "",
+        "",
+        a.attendanceLabel,
+        ticketLabel,
+        "",
+        r.currency,
+        "",
+        "Awaiting Bank Transfer (lead pays)",
+        reference,
+        submittedAt,
+        groupSize,
+        leadName,
+        r.email,
       ]);
+      await appendRow(token, `${quoteTab(cohort.sheetTab)}!A:${lastCol}`, [leadRow, ...guestRows]);
     } catch (err) {
       console.error("Error saving Origins registration to Google Sheet:", err);
     }
 
     const bankDetails = buildBankDetails(r.currency, reference);
     const dateLabel = cohort.dateRangeLabel;
+    const attendeeSummary = attendees.map((a) => ({ name: a.name, email: a.email, attendanceLabel: a.attendanceLabel }));
 
-          const attendeeEmail = originsRegistrationEmail({
-            firstName: r.firstName,
-            lastName: r.lastName,
-            attendanceTypeLabel: ORIGINS_ATTENDANCE_LABELS[r.attendanceType],
-            basketLines,
-            totalLabel,
-            currency: r.currency,
-            reference,
-            dateLabel,
-            bankDetails,
-            details,
-          });
+    const attendeeEmail = originsRegistrationEmail({
+      firstName: r.firstName,
+      lastName: r.lastName,
+      attendanceTypeLabel: groupSize >= 2 ? `${groupSize} attendees` : ORIGINS_ATTENDANCE_LABELS[r.attendanceType],
+      attendees: attendeeSummary,
+      basketLines,
+      totalLabel,
+      currency: r.currency,
+      reference,
+      dateLabel,
+      bankDetails,
+      details,
+    });
 
-          const notifyAdmin = adminEmail({
-            firstName: r.firstName,
-            lastName: r.lastName,
-            attendanceTypeLabel: ORIGINS_ATTENDANCE_LABELS[r.attendanceType],
-            basketLines: [{'amountLabel': r.attendanceType, 'label': 'Attendance Type'}],
-            totalLabel,
-            currency: r.currency,
-            reference,
-          });
+    const notifyAdmin = adminEmail({
+      firstName: r.firstName,
+      lastName: r.lastName,
+      attendanceTypeLabel: groupSize >= 2 ? `Group of ${groupSize}` : ORIGINS_ATTENDANCE_LABELS[r.attendanceType],
+      attendees: attendeeSummary,
+      basketLines,
+      totalLabel,
+      currency: r.currency,
+      reference,
+    });
 
     // 2. Emails are sent after the response, so a slow or failed send never
-    //    turns a saved registration into an error.
+    //    turns a saved registration into an error. Only the main attendee is
+    //    emailed; guests get no messages.
     ctx.waitUntil(
       (async () => {
         try {
@@ -359,7 +457,7 @@ export default {
               replyTo: env.INFO_EMAIL,
             }),
             sendNotificationEmail(env, {
-              subject: `New Origins registration — ${r.firstName} ${r.lastName} (${totalLabel})`,
+              subject: `New Origins registration — ${leadName}${groupSize >= 2 ? ` + ${groupSize - 1}` : ""} (${totalLabel})`,
               html: notifyAdmin.html,
               to: env.INFO_EMAIL,
             }),
@@ -371,7 +469,25 @@ export default {
     );
 
     return json(
-      { success: true, reference, currency: r.currency, totalAmount, totalLabel, bankDetails },
+      {
+        success: true,
+        reference,
+        currency: r.currency,
+        dateLabel,
+        leadEmail: r.email,
+        attendees: attendees.map((a) => ({
+          name: a.name,
+          isLead: a.isLead,
+          attendanceLabel: a.attendanceLabel,
+          amountLabel: a.amountLabel,
+        })),
+        subtotalLabel: formatAmount(subtotal),
+        discountLabel,
+        discountAmountLabel: discount ? `−${formatAmount(discount)}` : "",
+        totalAmount,
+        totalLabel,
+        bankDetails,
+      },
       200,
       origin,
     );
