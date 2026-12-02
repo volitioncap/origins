@@ -166,7 +166,6 @@ import { STORAGE_KEY } from './payment-ui.js';
   // "Complete your registration" page shows it.
   var MAX_ATTENDEES = 5;
   var LABELS = { inperson: 'In-person', online: 'Online' };
-  var currencyTouched = false;
 
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
@@ -306,20 +305,12 @@ import { STORAGE_KEY } from './payment-ui.js';
 
   if (addGuestBtn) addGuestBtn.addEventListener('click', function () { addGuest(true); });
 
-  // Country select auto-updates country code, and suggests the payment currency
-  // until the person picks one themselves.
+  // Country select auto-updates country code
   document.querySelectorAll('[data-country]').forEach(function (s) {
     s.addEventListener('change', function () {
       var cc = s.closest('fieldset').querySelector('[data-cc]');
       if (cc && !cc.dataset.touched) setCC(cc, s.value);
-      if (!currencyTouched) {
-        var target = document.getElementById(s.value === 'NG' ? 'cur-ngn' : 'cur-usd');
-        if (target) target.checked = true;
-      }
     });
-  });
-  document.querySelectorAll('input[name="currency"]').forEach(function (r) {
-    r.addEventListener('change', function () { currencyTouched = true; });
   });
 
   // Occupation dropdown toggles Employment Level
@@ -518,7 +509,7 @@ import { STORAGE_KEY } from './payment-ui.js';
     var hint = document.getElementById('hint');
     if (hint) {
       hint.textContent = ok
-        ? 'Ready. We’ll show your cost breakdown and payment details next.'
+        ? 'Ready. Next you’ll choose how to pay.'
         : 'Complete all required fields to continue.';
     }
     return ok;
@@ -532,7 +523,6 @@ import { STORAGE_KEY } from './payment-ui.js';
     var occ = v('occupation');
     var countrySel = fs.querySelector('[name="country"]');
     var sourceEl = document.getElementById('f-source');
-    var curEl = document.querySelector('input[name="currency"]:checked');
     return {
       firstName: v('first'),
       lastName: v('last'),
@@ -548,7 +538,6 @@ import { STORAGE_KEY } from './payment-ui.js';
       country: (BY_ISO[countrySel ? countrySel.value : ''] || {}).name || (countrySel ? countrySel.value : ''),
       attendanceType: attendanceOf(fs) === 'online' ? 'virtual' : 'in-person',
       source: sourceEl ? sourceEl.value : '',
-      currency: curEl ? curEl.value : 'NGN',
       cohortId: COHORT_ID,
       guests: guestFieldsets().map(function (g) {
         function gv(n) { var el = g.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; }
@@ -576,13 +565,15 @@ import { STORAGE_KEY } from './payment-ui.js';
       });
       var body = await res.json().catch(function () { return {}; });
       if (!res.ok || !body.success) throw new Error(body.message || 'Something went wrong. Please try again.');
-      // Hand the breakdown to the next page. Nothing personal goes in the URL;
-      // if storage is unavailable the page falls back to "check your email".
+      // The registration is saved. Hand it to the payment step: nothing personal
+      // goes in the URL. The country lets that page suggest naira or dollars.
+      var countrySel = document.querySelector('#attendee-fieldset-0 [name="country"]');
+      body.countryIso = countrySel ? countrySel.value : '';
       try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(body)); } catch (e) {}
       window.location.href = 'complete/';
     } catch (e) {
       if (err) { err.textContent = e.message || 'Something went wrong. Please try again.'; err.hidden = false; }
-      if (btn) { btn.disabled = false; btn.textContent = 'Register'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Continue to payment'; }
       validate(false);
     }
   }

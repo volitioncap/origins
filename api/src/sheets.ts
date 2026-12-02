@@ -105,9 +105,21 @@ export async function ensureOriginsTabExists(token: string, sheetTab: string, co
 /** Appends one or more rows. Pass an array of rows to write a group in one call. */
 export async function appendRow(token: string, a1Range: string, rows: (string | number)[][]) {
   const range = encodeURIComponent(a1Range);
-  await sheetsFetch(
+  const res = (await sheetsFetch(
     token,
     `/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     { method: "POST", body: JSON.stringify({ values: rows }) },
-  );
+  )) as { updates?: { updatedRange?: string } };
+  // e.g. "'Origins Mar 2027'!A12:V14" → rows 12 to 14
+  const m = /!\$?[A-Z]+\$?(\d+)(?::\$?[A-Z]+\$?(\d+))?$/.exec(res.updates?.updatedRange ?? "");
+  return m ? { firstRow: Number(m[1]), lastRow: Number(m[2] ?? m[1]) } : null;
+}
+
+/** Overwrites the cells in one A1 range, e.g. "'Tab'!O12:Q12". */
+export async function updateRange(token: string, a1Range: string, values: (string | number)[][]) {
+  const range = encodeURIComponent(a1Range);
+  await sheetsFetch(token, `/values/${range}?valueInputOption=USER_ENTERED`, {
+    method: "PUT",
+    body: JSON.stringify({ values }),
+  });
 }

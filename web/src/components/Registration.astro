@@ -35,7 +35,7 @@ const {
 <section id="register" class="py-16 md:py-24">
   <div class="wrap">
     <div class="sec-head mb-12 max-w-[760px] grid gap-4 content-start">
-      <p class="eyebrow">Register for Origins</p>
+      <p class="eyebrow">Register for Origins · Step 1 of 2</p>
       <h2 class="text-[clamp(1.9rem,4vw,3rem)] font-[var(--head)] font-semibold leading-[1.12] tracking-[-0.02em]">
         Your information
       </h2>
@@ -83,20 +83,6 @@ const {
               </select>
               <span class="field-err" role="alert" hidden></span>
             </label>
-
-            <div class="field full grid gap-[6px] text-[0.85rem] font-semibold min-w-0 col-span-full" role="radiogroup" aria-label="Which currency will you pay in?">
-              <span class="lbl block">Which currency will you pay in? <span class="req text-[var(--red)]" aria-hidden="true">*</span></span>
-              <div class="attend grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-0.5">
-                <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
-                  <input type="radio" name="currency" id="cur-ngn" value="NGN" checked class="accent-[var(--red)] w-4 h-4 m-0" />
-                  <span>Naira (₦) · bank transfer in Nigeria</span>
-                </label>
-                <label class="flex items-center gap-3 p-3.5 px-4 border border-[var(--line)] rounded-lg font-medium text-[0.95rem] cursor-pointer bg-[var(--paper)] transition-all">
-                  <input type="radio" name="currency" id="cur-usd" value="USD" class="accent-[var(--red)] w-4 h-4 m-0" />
-                  <span>US dollars ($) · ACH or Zelle</span>
-                </label>
-              </div>
-            </div>
           </div>
         </fieldset>
       </form>
