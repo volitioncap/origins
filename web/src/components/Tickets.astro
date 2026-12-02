@@ -32,10 +32,8 @@ const onlinePerks = [
       </p>
     </div>
 
-    <p class="group-label font-[var(--head)] font-semibold text-[0.8rem] leading-none tracking-[0.12em] uppercase text-[var(--dark-muted)] my-10 mb-4 flex items-center gap-3">
-      Individual tickets
-    </p>
-    <div class="tk-grid grid grid-cols-1 md:grid-cols-2 gap-5">
+    <!-- One row on desktop; two columns on tablet; stacked on phones. -->
+    <div class="tk-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
       <TicketCard
         type="inperson"
         title="In-person"
@@ -53,12 +51,6 @@ const onlinePerks = [
         buttonText="Select online"
         buttonVariant="ghost"
       />
-    </div>
-
-    <p class="group-label font-[var(--head)] font-semibold text-[0.8rem] leading-none tracking-[0.12em] uppercase text-[var(--dark-muted)] my-10 mb-4 flex items-center gap-3">
-      Groups
-    </p>
-    <div class="tk-grid grid grid-cols-1 md:grid-cols-2 gap-5">
       <GroupCard />
     </div>
 
