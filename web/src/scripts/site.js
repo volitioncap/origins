@@ -261,11 +261,11 @@ import { STORAGE_KEY } from './payment-ui.js';
     var full = list.length >= MAX_ATTENDEES - 1;
     if (addGuestBtn) addGuestBtn.hidden = full;
     if (guestNote) {
+      // Shown before anyone is added and once the limit is reached; hidden in between.
+      guestNote.hidden = list.length > 0 && !full;
       guestNote.textContent = full
         ? 'That’s the maximum of ' + MAX_ATTENDEES + ' people per registration. For larger groups, email info@sonderplace.com.'
-        : list.length
-          ? 'You can add ' + (MAX_ATTENDEES - 1 - list.length) + ' more. Your group gets 10% off, and all updates go to you.'
-          : 'Registering others? Add up to ' + (MAX_ATTENDEES - 1) + ' more people. Groups of 2 or more get 10% off, and all updates go to you.';
+        : 'Registering others? Add up to ' + (MAX_ATTENDEES - 1) + ' more people. Groups of 2 or more get 10% off, and all updates go to you.';
     }
     var leg = document.querySelector('#attendee-fieldset-0 legend');
     if (leg) leg.textContent = list.length ? 'Your details (main contact)' : 'Your details';
