@@ -27,10 +27,19 @@ export interface OriginsRegistrationEmailData {
   reference: string;
   dateLabel: string;
   bankDetails: DonationBankDetails;
+  /** Everyone on this registration, main attendee first. */
+  attendees?: AttendeeSummary[];
   /** Form fields the registrant submitted, shown in the email. */
   details?: { label: string; value: string }[];
 }
+export interface AttendeeSummary {
+  name: string;
+  email: string;
+  attendanceLabel: string;
+}
+
 export interface AdminNotificationEmailData {
+  attendees?: AttendeeSummary[];
   firstName: string;
   lastName: string;
   attendanceTypeLabel: string;
@@ -84,6 +93,49 @@ const row = (label: string, value: string) => `
     <td style="padding:8px 16px;color:#111827;font-size:13px;">${value}</td>
   </tr>`;
 
+const escHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function renderAttendeesTable(attendees: AttendeeSummary[], title: string) {
+  if (attendees.length < 2) return "";
+  const rows = attendees
+    .map(
+      (a, i) => `
+          <tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;color:#111827;">${escHtml(a.name)}${
+              i === 0 ? ` <span style="color:#9ca3af;">(main contact)</span>` : ""
+            }<br /><span style="color:#6b7280;font-size:12px;">${escHtml(a.email)}</span></td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e5e7eb;text-align:right;color:#4b5563;">${escHtml(a.attendanceLabel)}</td>
+          </tr>`,
+    )
+    .join("");
+  return `
+        <p style="font-family:${DONATION_FONT_STACK};font-size:13px;font-weight:700;color:#111827;margin:0 0 8px;">${title}</p>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;font-family:${DONATION_FONT_STACK};font-size:13.5px;margin-bottom:16px;">
+          ${rows}
+        </table>`;
+}
+
+const SHARE_URL = "https://origins.sonderplace.com/";
+const SHARE_TEXT =
+  "I just registered for Origins, Leke Alder's one-day business creativity workshop on March 20, 2027 (Lagos and online). Join me:";
+
+function renderShareSection() {
+  const link = (medium: string) => `${SHARE_URL}?utm_source=${medium}&utm_medium=referral&utm_campaign=attendee_share`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${link("whatsapp")}`)}`;
+  const li = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link("linkedin"))}`;
+  const x = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(link("x"))}`;
+  const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link("facebook"))}`;
+  const btn = (href: string, label: string) =>
+    `<a href="${href}" style="display:inline-block;margin:4px;padding:8px 14px;border:1px solid #e5e7eb;border-radius:100px;font-family:${DONATION_FONT_STACK};font-size:12.5px;font-weight:600;color:#111827;text-decoration:none;">${label}</a>`;
+  return `
+        <div style="margin:8px 0 16px;padding:18px 16px;background:#f9fafb;border-radius:6px;text-align:center;">
+          <p style="margin:0 0 4px;font-family:${DONATION_FONT_STACK};font-size:13px;font-weight:700;color:#111827;">Know someone who should be in the room?</p>
+          <p style="margin:0 0 10px;font-family:${DONATION_FONT_STACK};font-size:12.5px;color:${BRAND_MUTED};">Share Origins with a co-founder, colleague or friend.</p>
+          ${btn(wa, "WhatsApp")}${btn(li, "LinkedIn")}${btn(x, "X")}${btn(fb, "Facebook")}
+        </div>`;
+}
+
 function renderBankDetailsSection(bankDetails?: DonationBankDetails) {
   if (!bankDetails || bankDetails.accounts.length === 0) return "";
 
@@ -126,6 +178,8 @@ function renderBankDetailsSection(bankDetails?: DonationBankDetails) {
 
 export function adminEmail(data: AdminNotificationEmailData) {
   const {
+    attendees = [],
+    basketLines,
     firstName,
     lastName,
     attendanceTypeLabel,
@@ -135,7 +189,7 @@ export function adminEmail(data: AdminNotificationEmailData) {
   } = data;
 
   return {
-    subject: `Complete your Origins registration — payment instructions inside`,
+    subject: `New Origins registration — ${firstName} ${lastName}`,
     html: `
   ${donationFontFaceStyle}
   <div style="margin:0;padding:32px 16px;background:#f9fafb;font-family:${DONATION_FONT_STACK};">
@@ -149,7 +203,7 @@ export function adminEmail(data: AdminNotificationEmailData) {
 
       <div style="padding:32px 40px 30px;">
         <h1 style="text-align:center;font-family:${DONATION_FONT_STACK};font-weight:700;font-size:22px;line-height:1.35;margin:0 0 5px;color:#111827;">
-          New registration: ${firstName} ${lastName}
+          New registration: ${escHtml(firstName)} ${escHtml(lastName)}
         </h1>
 
         <div style="text-align:center;padding:22px 0 26px;">
@@ -164,17 +218,27 @@ export function adminEmail(data: AdminNotificationEmailData) {
         <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;font-family:${DONATION_FONT_STACK};font-size:13.5px;margin-bottom:16px;">
           <tr>
             <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;font-weight:600;">Name</td>
-            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;text-align:right;">${firstName} ${lastName}</td>
+            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;text-align:right;">${escHtml(firstName)} ${escHtml(lastName)}</td>
           </tr>
           <tr>
             <td style="padding:11px 16px;color:#4b5563;font-weight:600;">Reference No.</td>
             <td style="padding:11px 16px;text-align:right;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">${reference}</td>
           </tr>
           <tr>
-            <td style="padding:11px 16px;color:#4b5563;font-weight:600;">Attendace Type</td>
-            <td style="padding:11px 16px;text-align:right;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">${attendanceTypeLabel}</td>
+            <td style="padding:11px 16px;color:#4b5563;font-weight:600;">Attendance</td>
+            <td style="padding:11px 16px;text-align:right;">${attendanceTypeLabel}</td>
           </tr>
+          ${basketLines
+            .map(
+              (line) => `
+          <tr>
+            <td style="padding:11px 16px;border-top:1px solid #e5e7eb;color:#4b5563;">${escHtml(line.label)}</td>
+            <td style="padding:11px 16px;border-top:1px solid #e5e7eb;text-align:right;">${line.amountLabel}</td>
+          </tr>`,
+            )
+            .join("")}
         </table>
+        ${renderAttendeesTable(attendees, "Attendees")}
       </div>
     </div>
   </div>
@@ -193,6 +257,7 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
     dateLabel,
     bankDetails,
     details = [],
+    attendees = [],
   } = data;
 
   // Form fields only. Values are escaped because they come from the form.
@@ -213,7 +278,7 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
     .map(
       (line) => `
           <tr>
-            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;">${line.label}</td>
+            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;">${esc(line.label)}</td>
             <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;text-align:right;">${line.amountLabel}</td>
           </tr>`,
     )
@@ -238,7 +303,7 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
         </span>
 
         <h1 style="font-family:${DONATION_FONT_STACK};font-weight:700;font-size:22px;line-height:1.35;margin:0 0 14px;color:#111827;">
-          We've received your registration, ${firstName}.
+          We've received your registration, ${esc(firstName)}.
         </h1>
         <p style="font-family:${DONATION_FONT_STACK};font-size:14.5px;line-height:1.65;color:#4b5563;margin:0 0 16px;">
           ${dateLabel} &middot; hosted by Leke Alder. To secure your spot, complete your transfer using the bank details below.
@@ -255,15 +320,15 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
 
         <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;font-family:${DONATION_FONT_STACK};font-size:13.5px;margin-bottom:16px;">
           <tr>
-            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;font-weight:600;">Attendee</td>
-            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;text-align:right;">${firstName} ${lastName}</td>
+            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;font-weight:600;">${attendees.length > 1 ? "Main contact" : "Attendee"}</td>
+            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;text-align:right;">${esc(firstName)} ${esc(lastName)}</td>
           </tr>
           <tr>
             <td style="padding:11px 16px;color:#4b5563;font-weight:600;">Reference no.</td>
             <td style="padding:11px 16px;text-align:right;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">${reference}</td>
           </tr>
           <tr>
-            <td style="padding:11px 16px;border-bottom:1px solid #e5e7eb;color:#4b5563;font-weight:600;">Payment Details</td>
+            <td colspan="2" style="padding:11px 16px;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;color:#4b5563;font-weight:600;">Cost breakdown</td>
           </tr>
                   ${basketRowsHtml}
           <tr>
@@ -271,6 +336,13 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
             <td style="padding:11px 16px;text-align:right;color:#111827;font-weight:700;">${totalLabel}</td>
           </tr>
         </table>
+
+        ${renderAttendeesTable(attendees, "Who's coming")}
+        ${
+          attendees.length > 1
+            ? `<p style="font-family:${DONATION_FONT_STACK};font-size:12.5px;line-height:1.6;color:#6b7280;margin:-6px 0 18px;">We'll send all updates for this group to you. Please pass the details on to the people you registered.</p>`
+            : ""
+        }
 
         ${renderBankDetailsSection(bankDetails)}
 
@@ -282,6 +354,8 @@ export function originsRegistrationEmail(data: OriginsRegistrationEmailData) {
         </p>`
             : ""
         }
+
+        ${renderShareSection()}
       </div>
 
       <div style="padding:22px 40px 30px;border-top:1px solid #e5e7eb;font-family:${DONATION_FONT_STACK};font-size:12px;line-height:1.7;color:#9ca3af;text-align:center;">

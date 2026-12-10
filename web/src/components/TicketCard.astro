@@ -3,8 +3,6 @@ interface Props {
   type: 'inperson' | 'online';
   title: string;
   subtitle: string;
-  initialPrice: string;
-  perText?: string;
   badge?: string;
   perks: string[];
   buttonText: string;
@@ -15,8 +13,6 @@ const {
   type,
   title,
   subtitle,
-  initialPrice,
-  perText = 'per person',
   badge,
   perks,
   buttonText,
@@ -36,15 +32,6 @@ const {
   <div>
     <h3 class="text-[1.5rem] font-[var(--head)] font-semibold leading-tight m-0">{title}</h3>
     <p class="sub text-[var(--muted)] text-[0.95rem] mt-1">{subtitle}</p>
-  </div>
-  <div class="price grid gap-[2px]">
-    <span
-      class="amt font-[var(--head)] font-bold text-[clamp(2.2rem,4.4vw,2.9rem)] leading-[1.05] tracking-[-0.02em]"
-      data-price={type}
-    >
-      {initialPrice}
-    </span>
-    <span class="per text-[0.85rem] text-[var(--muted)]">{perText}</span>
   </div>
   <ul class="list-none m-0 p-0 grid gap-[10px] text-[0.95rem]">
     {perks.map((perk) => (

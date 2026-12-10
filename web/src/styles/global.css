@@ -799,3 +799,64 @@ details[open] summary::after {
     transition: none;
   }
 }
+
+/* Complete-your-registration page */
+.c-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.c-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-line span:last-child {
+  white-space: nowrap;
+}
+
+.c-line.c-sub {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--muted);
+}
+
+.c-line.c-disc {
+  color: var(--red-ink);
+}
+
+.c-line.c-total {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font: 700 1.15rem var(--head);
+}
+
+/* Share buttons */
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--dark-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--on-dark);
+  font: 600 0.88rem var(--head);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.share-btn:hover {
+  border-color: var(--on-dark);
+}
+
+.share-btn.share-primary,
+.share-btn.is-copied {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}

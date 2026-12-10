@@ -1,6 +1,7 @@
 ---
 import AttendeeFieldset from './AttendeeFieldset.astro';
 import OrderSummary from './OrderSummary.astro';
+import GuestFieldset from './GuestFieldset.astro';
 
 interface Props {
   workerUrl?: string;
@@ -22,8 +23,10 @@ const defaultSources = [
 ];
 
 const {
-  // workerUrl = import.meta.env.PUBLIC_WORKER_URL || '/submit',
-  workerUrl = 'https://api.origins.sonderplace.com/submit',
+  // Set PUBLIC_WORKER_URL at build time to point the form at another Worker
+  // (e.g. a local `wrangler dev`). Defaults to production.
+  // Only a full http(s) URL is accepted; anything else (e.g. a bare hostname) falls back.
+  workerUrl = /^https?:\/\//.test(import.meta.env.PUBLIC_WORKER_URL || '') ? import.meta.env.PUBLIC_WORKER_URL : 'https://api.origins.sonderplace.com/submit',
   cohortSubtitle = 'March 20, 2027 · Lagos · In-person & online · hosted by Leke Alder',
   sourceOptions = defaultSources,
 } = Astro.props;
@@ -32,7 +35,7 @@ const {
 <section id="register" class="py-16 md:py-24">
   <div class="wrap">
     <div class="sec-head mb-12 max-w-[760px] grid gap-4 content-start">
-      <p class="eyebrow">Register for Origins</p>
+      <p class="eyebrow">Register for Origins · Step 1 of 2</p>
       <h2 class="text-[clamp(1.9rem,4vw,3rem)] font-[var(--head)] font-semibold leading-[1.12] tracking-[-0.02em]">
         Your information
       </h2>
@@ -41,14 +44,24 @@ const {
       </p>
     </div>
 
-    <div class="success bg-[var(--surface)] border border-[var(--line)] rounded-[10px] p-8 grid gap-[18px] text-[var(--ink)]" id="success" hidden></div>
-
     <div class="reg-grid grid grid-cols-1 min-[901px]:grid-cols-[1fr_340px] gap-10 items-start">
       <form class="reg-form grid gap-7" id="reg-form" method="POST" action={workerUrl} novalidate>
         <div id="attendees" class="grid gap-7">
           <AttendeeFieldset index={0} label="Your details" defaultAttendance="inperson" />
-          <AttendeeFieldset index={1} label="Attendee 2" defaultAttendance="inperson" hidden={true} />
+          <div id="guests" class="grid gap-7"></div>
         </div>
+
+        <div class="add-guest grid gap-2 justify-items-start">
+          <button type="button" id="add-guest" class="btn btn-ghost text-[var(--ink)]">
+            <span aria-hidden="true">+</span> Add another attendee
+          </button>
+          <p id="guest-note" class="text-[0.88rem] text-[var(--muted)] m-0">
+            Registering others? Add up to 4 more people. Groups of 2 or more get 10% off, and all updates go to you.
+          </p>
+        </div>
+        <template id="guest-template">
+          <GuestFieldset />
+        </template>
 
         <fieldset class="border border-[var(--line)] rounded-[10px] p-6 m-0 bg-[var(--surface)] min-w-0">
           <legend class="font-[var(--head)] font-semibold text-[1rem] px-2">One last thing</legend>
