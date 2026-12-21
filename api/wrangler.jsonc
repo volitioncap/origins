@@ -3,7 +3,7 @@
   "name": "api-origins",
   "main": "src/index.ts",
   "vars": {
-    "INFO_EMAIL": "tech@volitioncap.com",
+    "INFO_EMAIL": "info@sonderplace.com",
     "MAIL_FROM": "Origins Workshop <noreply@sonderplace.com>",
     "ALLOWED_ORIGIN": "https://origins.sonderplace.com"
   },

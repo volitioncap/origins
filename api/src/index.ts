@@ -125,6 +125,7 @@ const corsHeaders = (origin: string) => ({
   "access-control-allow-origin": origin,
   "access-control-allow-methods": "POST, OPTIONS",
   "access-control-allow-headers": "content-type",
+  vary: "Origin",
 });
 
 const json = (body: unknown, status = 200, origin = "*") =>
@@ -507,7 +508,15 @@ async function issuePayment(
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    const origin = env.ALLOWED_ORIGIN ?? "*";
+    // Echo the caller's Origin when it is the allowed site over https or http.
+    // Visitors who open the site over plain http send an http:// Origin, and a
+    // mismatched Access-Control-Allow-Origin makes the browser drop the POST.
+    const allowed = env.ALLOWED_ORIGIN ?? "*";
+    const reqOrigin = request.headers.get("origin") ?? "";
+    const origin =
+      allowed === "*" || reqOrigin === allowed || reqOrigin === allowed.replace(/^https:/, "http:")
+        ? reqOrigin || allowed
+        : allowed;
 
     // Only the two form endpoints are handled here; everything else is static.
     if (url.pathname !== "/submit" && url.pathname !== "/payment") {
